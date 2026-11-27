@@ -15,7 +15,7 @@ const QUICK_CARDS = [
     desc: "从 splyra doctor 环境自检到跑通首个 onPackageReady Hook 与 eval/repl 热调试。",
     href: "/docs/quickstart",
     icon: Terminal,
-    accent: "text-signal-green border-signal-green/30 bg-signal-green/10",
+    accent: "text-brand border-brand/30 bg-brand/10",
   },
   {
     title: "完整 API 参考手册",
@@ -36,7 +36,7 @@ const QUICK_CARDS = [
     desc: "无需 Gradle，用 splyra build 秒级打包为带独立作用域与 16KB 对齐的 Xposed APK。",
     href: "/docs/tutorials/build-apk",
     icon: Layers,
-    accent: "text-signal-green border-signal-green/30 bg-signal-green/10",
+    accent: "text-brand border-brand/30 bg-brand/10",
   },
 ];
 
@@ -46,7 +46,7 @@ export default function DocsHomePage() {
   return (
     <div className="max-w-4xl">
       <div className="mb-8">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-signal-green/30 bg-signal-green/10 text-signal-green text-xs font-mono mb-3">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand/30 bg-brand/10 text-brand text-xs font-mono mb-3">
           <span>Splyra Documentation</span>
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
@@ -71,14 +71,14 @@ export default function DocsHomePage() {
                 <div className={`w-9 h-9 rounded-lg border flex items-center justify-center mb-3 ${card.accent}`}>
                   <Icon className="w-4 h-4" />
                 </div>
-                <h2 className="text-base font-bold text-ink-primary group-hover:text-signal-green transition-colors">
+                <h2 className="text-base font-bold text-ink-primary group-hover:text-brand transition-colors">
                   {card.title}
                 </h2>
                 <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
                   {card.desc}
                 </p>
               </div>
-              <div className="mt-4 inline-flex items-center gap-1 text-xs font-mono text-ink-muted group-hover:text-signal-green">
+              <div className="mt-4 inline-flex items-center gap-1 text-xs font-mono text-ink-muted group-hover:text-brand">
                 阅读指南 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
@@ -100,7 +100,7 @@ export default function DocsHomePage() {
         {DOCS_NAV.map((group) => (
           <section key={group.title} className="space-y-3">
             <h2 className="text-lg font-bold text-ink-primary flex items-center gap-2 border-b border-borderSubtle pb-2">
-              {group.title === "入门与教程" && <Smartphone className="w-4 h-4 text-signal-green" />}
+              {group.title === "入门与教程" && <Smartphone className="w-4 h-4 text-brand" />}
               {group.title === "命令行与速查" && <Terminal className="w-4 h-4 text-signal-amber" />}
               {group.title === "API 参考手册" && <Cpu className="w-4 h-4 text-signal-cyan" />}
               {group.title}

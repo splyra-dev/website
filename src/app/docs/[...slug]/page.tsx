@@ -40,7 +40,7 @@ export default async function DocDetailPage({
       <article className="flex-1 min-w-0 max-w-4xl">
         <header className="mb-8 pb-6 border-b border-borderSubtle">
           {doc.badge && (
-            <div className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-signal-green/30 bg-signal-green/10 text-signal-green text-[11px] font-mono mb-3">
+            <div className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-brand/30 bg-brand/10 text-brand text-[11px] font-mono mb-3">
               {doc.badge}
             </div>
           )}

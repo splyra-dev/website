@@ -207,7 +207,7 @@ export function BuildPipelineSection() {
                   <div className="text-2xl font-display font-bold text-ink-primary tabular-nums mt-0.5">
                     ~{metrics.totalMb} MB
                     {!useDex && (
-                      <span className="ml-2.5 text-xs font-mono px-2.5 py-0.5 rounded-full bg-signal-green/15 text-signal-green">
+                      <span className="ml-2.5 text-xs font-mono px-2.5 py-0.5 rounded-full bg-brand/15 text-brand">
                         已裁剪 DexKit · -0.38 MB
                       </span>
                     )}
@@ -251,7 +251,7 @@ export function BuildPipelineSection() {
                 <pre className="p-5 text-xs font-mono leading-6 text-slate-300 overflow-x-auto">
 {`<!-- AndroidManifest.xml -->
 <manifest package="${safeId}">
-  <provider android:authorities="`}<span className="text-[#7CE3B3] font-semibold">{`${safeId}.XposedService`}</span>{`" />
+  <provider android:authorities="`}<span className="text-[#DF9ED4] font-semibold">{`${safeId}.XposedService`}</span>{`" />
   <activity-alias
     android:name="com.kulipai.splyra.stub.LauncherAlias"
     android:enabled="`}<span className={enableLauncher ? "text-[#8CD4FF] font-semibold" : "text-slate-500"}>{String(enableLauncher)}</span>{`"

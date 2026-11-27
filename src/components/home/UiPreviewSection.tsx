@@ -32,7 +32,7 @@ const OVERLAY_CODE = [
   '            Ui.Switch("无敌模式", god)',
   '            Ui.Slider("倍速", spd, 0.5, 5.0, 0.5)',
   "            Ui.When(god, function()",
-  '                Ui.Text("已激活高级选项"):color("#7CE3B3")',
+  '                Ui.Text("已激活高级选项"):color("#DF9ED4")',
   "            end)",
   "        end)",
   '        Ui.Tab("日志", function() Ui.LogView() end)',
@@ -133,8 +133,8 @@ export function UiPreviewSection() {
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
               零权限悬浮球 &amp; 独立设置页
             </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-ink-secondary max-w-xl">
-              同一套响应式 <code className="font-mono text-brand">Ui.state</code> DSL，既可挂载宿主 <code className="font-mono">DecorView</code>，也能作为独立模块全屏设置页通过 <code className="font-mono">RemotePreferences</code> 自动同步。
+            <p className="mt-2.5 text-sm sm:text-base text-ink-secondary max-w-2xl">
+              同一套响应式 <code className="font-mono text-brand">Ui.state</code> DSL，既可挂载宿主 <code className="font-mono">DecorView</code>，也能作为独立模块全屏设置页：本地 <code className="font-mono">SharedPreferences</code> 先落盘并镜像到 <code className="font-mono">RemotePreferences</code>，目标进程优先读 <code className="font-mono">RemotePreferences</code>、缺失回退本地。
             </p>
           </div>
 
@@ -345,7 +345,7 @@ export function UiPreviewSection() {
                                 <div className="p-2.5 rounded-xl bg-white/[0.04] space-y-1.5">
                                   <div className="flex justify-between text-[11px] font-mono text-slate-400">
                                     <span>倍速 (0.5 - 5.0)</span>
-                                    <span className="text-[#7CE3B3] tabular-nums">{speed.toFixed(1)}x</span>
+                                    <span className="text-[#DF9ED4] tabular-nums">{speed.toFixed(1)}x</span>
                                   </div>
                                   <input
                                     type="range"
@@ -360,7 +360,7 @@ export function UiPreviewSection() {
                                 </div>
 
                                 {godMode && (
-                                  <div className="px-3 py-2 rounded-xl bg-emerald-400/15 text-[11px] font-mono text-emerald-300 flex items-center gap-1.5">
+                                  <div className="px-3 py-2 rounded-xl bg-[#DF9ED4]/15 text-[11px] font-mono text-[#DF9ED4] flex items-center gap-1.5">
                                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                     Ui.When: 已激活高级选项
                                   </div>
@@ -395,7 +395,7 @@ export function UiPreviewSection() {
                                     Eval
                                   </button>
                                 </div>
-                                <div className="p-2.5 rounded-xl bg-black/35 text-emerald-300 min-h-[70px]">
+                                <div className="p-2.5 rounded-xl bg-black/35 text-[#C4B5FD] min-h-[70px]">
                                   {replOut}
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
@@ -518,15 +518,15 @@ export function UiPreviewSection() {
                         <div className="space-y-1.5 text-[10px] font-mono">
                           <div className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-slate-300 flex justify-between">
                             <span>1. 本地 splyra_ui_state.xml</span>
-                            <span className="text-emerald-300">god={String(godMode)}</span>
+                            <span className="text-[#DF9ED4]">god={String(godMode)}</span>
                           </div>
                           <div className="flex justify-center text-[#8CD4FF]">↓ 镜像写入</div>
                           <div className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-slate-300 flex justify-between">
                             <span>2. XposedService.RemotePrefs</span>
                             <span className="text-[#8CD4FF]">spd={speed.toFixed(1)}</span>
                           </div>
-                          <div className="flex justify-center text-emerald-300">↓ 目标进程优先读取</div>
-                          <div className="px-2.5 py-1 rounded-lg bg-emerald-400/12 text-emerald-300">
+                          <div className="flex justify-center text-[#C4B5FD]">↓ 目标进程优先读取（回退本地）</div>
+                          <div className="px-2.5 py-1 rounded-lg bg-[#DF9ED4]/14 text-[#DF9ED4]">
                             3. main.lua 生效 Hook 开关
                           </div>
                         </div>

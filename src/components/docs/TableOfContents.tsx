@@ -36,7 +36,7 @@ export function TableOfContents({ headings }: { headings: TocHeading[] }) {
     <aside className="hidden xl:block w-56 shrink-0">
       <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pl-4 border-l border-borderSubtle">
         <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-ink-muted mb-3">
-          <List className="w-3.5 h-3.5 text-signal-cyan" />
+          <List className="w-3.5 h-3.5 text-brand" />
           本页目录
         </div>
         <ul className="space-y-1.5 text-xs">
@@ -48,7 +48,7 @@ export function TableOfContents({ headings }: { headings: TocHeading[] }) {
                   href={`#${h.id}`}
                   className={`block py-0.5 leading-snug transition-colors ${
                     isActive
-                      ? "text-signal-green font-medium"
+                      ? "text-brand font-medium"
                       : "text-ink-muted hover:text-ink-primary"
                   }`}
                 >

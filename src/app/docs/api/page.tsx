@@ -90,7 +90,7 @@ export default function ApiOverviewPage() {
         </h1>
         <p className="mt-3 text-base text-ink-secondary leading-relaxed">
           按引擎模块拆分自完整参考文档，覆盖所有全局回调、Zig 原生接口、Java/DexKit/IL2CPP 对象契约与内置工具库。需要快速查阅高频语法时，可打开{" "}
-          <Link href="/docs/cheatsheet" className="text-signal-green underline">
+          <Link href="/docs/cheatsheet" className="text-brand underline">
             一页速查表
           </Link>
           。

@@ -31,7 +31,7 @@ export function DocArticle({ html }: { html: string }) {
       copyBtn.type = "button";
       copyBtn.textContent = "复制";
       copyBtn.className =
-        "px-2 py-0.5 rounded border border-slate-700/80 bg-slate-800/70 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors cursor-pointer";
+        "px-2 py-0.5 rounded border border-white/10 bg-white/[0.05] text-slate-300 hover:text-[#DF9ED4] hover:border-[#DF9ED4]/40 transition-colors cursor-pointer";
 
       copyBtn.addEventListener("click", async () => {
         const text = codeEl?.innerText ?? pre.textContent ?? "";

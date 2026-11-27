@@ -27,7 +27,7 @@ export function DocsSidebar() {
                     onClick={() => setMobileOpen(false)}
                     className={`group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-sm transition-colors ${
                       active
-                        ? "bg-signal-green/12 text-signal-green font-semibold border border-signal-green/25"
+                        ? "bg-brand/12 text-brand font-semibold border border-brand/25"
                         : "text-ink-secondary hover:text-ink-primary hover:bg-elevated border border-transparent"
                     }`}
                   >
@@ -36,7 +36,7 @@ export function DocsSidebar() {
                       <span
                         className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
                           active
-                            ? "bg-signal-green/20 text-signal-green"
+                            ? "bg-brand/20 text-brand"
                             : "bg-elevated text-ink-muted group-hover:text-ink-secondary"
                         }`}
                       >
@@ -63,7 +63,7 @@ export function DocsSidebar() {
           className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-borderSubtle bg-surface text-sm font-medium text-ink-primary"
         >
           <span className="inline-flex items-center gap-2">
-            <PanelLeft className="w-4 h-4 text-signal-green" />
+            <PanelLeft className="w-4 h-4 text-brand" />
             文档导航目录
           </span>
           <ChevronDown
@@ -83,7 +83,7 @@ export function DocsSidebar() {
       <aside className="hidden lg:block w-64 shrink-0">
         <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2">
           <div className="flex items-center gap-2 px-2.5 pb-4 mb-4 border-b border-borderSubtle">
-            <BookOpen className="w-4 h-4 text-signal-green" />
+            <BookOpen className="w-4 h-4 text-brand" />
             <span className="text-xs font-mono font-semibold text-ink-primary">
               Splyra Docs v1.0
             </span>

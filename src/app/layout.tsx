@@ -68,7 +68,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen flex flex-col font-sans antialiased bg-canvas text-ink-primary selection:bg-signal-green/25 selection:text-ink-primary">
+      <body className="min-h-screen flex flex-col font-sans antialiased bg-canvas text-ink-primary selection:bg-brand/25 selection:text-ink-primary">
         <ThemeProvider>
           <Navbar />
           <SearchModal />

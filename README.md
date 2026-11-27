@@ -8,7 +8,7 @@
 - **「开发 ➔ 独立 APK」交互式打包配置器**：动态计算 `libdexkit.so` 自动裁剪体积、实时生成 `AndroidManifest.xml` Diff 与一键复制 `splyra build` CLI 命令。
 - **手机端 `Ui.Overlay` & `Ui.Page` 交互预览器**：支持 `BALL` / `MINI` / `EXPANDED` 三态切换、开关/滑块/LogView/REPL 联动以及跨进程 `RemotePreferences` 数据流可视化。
 - **完整中文文档中心 (`/docs`)**：
-  - 5 篇实战教程（5 分钟快速上手、多文件与 Bundle、UI 与设置页、独立 APK 打包、常见问题与排错）
+  - 1 篇快速上手 + 4 篇进阶教程（多文件与 Bundle、UI 与设置页、独立 APK 打包、常见问题与排错）
   - `splyra` CLI 参考与一页速查表 (`Cheatsheet`)
   - 完整拆分自 `api.md` 的 8 大模块 API 手册（Shiki 语法高亮 + 一键复制 + 右侧 TOC + 本地离线 `⌘K` 全文检索）
 

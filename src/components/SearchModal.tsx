@@ -112,7 +112,7 @@ export function SearchModal() {
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-borderSubtle">
-          <Search className="w-4 h-4 text-signal-green shrink-0" />
+          <Search className="w-4 h-4 text-brand shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -192,7 +192,7 @@ export function SearchModal() {
                   onClick={() => navigateTo(rec.url)}
                   className={`w-full text-left px-3.5 py-2.5 rounded-lg transition-colors flex items-start justify-between gap-3 ${
                     active
-                      ? "bg-signal-green/10 border border-signal-green/35"
+                      ? "bg-brand/12 border border-brand/35"
                       : "border border-transparent hover:bg-elevated"
                   }`}
                 >
@@ -212,7 +212,7 @@ export function SearchModal() {
                   </div>
                   <ArrowRight
                     className={`w-4 h-4 shrink-0 mt-1 transition-opacity ${
-                      active ? "opacity-100 text-signal-green" : "opacity-0"
+                      active ? "opacity-100 text-brand" : "opacity-0"
                     }`}
                   />
                 </button>

@@ -38,7 +38,7 @@ export function ComparisonSection() {
             Why Splyra
           </div>
           <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
-            一份 Lua 代码库，兼顾热调试与独立发布
+            同一套 Lua 脚本，兼顾热调试与独立发布
           </h2>
         </div>
 

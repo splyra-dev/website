@@ -216,7 +216,7 @@ function highlightLuaLine(line: string): React.ReactNode {
     } else if (/^(require|Java|Native|Dex|Ui|Log|Sys|Il2Cpp|Bundle|onPackageReady|onNativeInit|onPageCreate)$/.test(tok)) {
       cls = "text-[#DF9ED4]";
     } else if (/^\d/.test(tok)) {
-      cls = "text-emerald-300";
+      cls = "text-[#C4B5FD]";
     }
     parts.push(
       <span key={keyIdx++} className={cls}>
@@ -351,7 +351,7 @@ export function HeroPlayground() {
             onClick={handleCopyCode}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono text-slate-300 bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#DF9ED4]" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? "已复制" : "复制"}
           </button>
           <button
@@ -402,10 +402,10 @@ export function HeroPlayground() {
                 <Terminal className="w-3.5 h-3.5 text-[#DF9ED4]" />
                 @splyra_ipc_com.demo.app
               </span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-300/80">
+              <span className="inline-flex items-center gap-1.5 text-[#DF9ED4]/90">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isPlaying ? "bg-amber-300 animate-pulse" : "bg-emerald-300"
+                    isPlaying ? "bg-amber-300 animate-pulse" : "bg-[#DF9ED4]"
                   }`}
                 />
                 {isPlaying ? "STREAMING" : "READY"}
@@ -418,7 +418,7 @@ export function HeroPlayground() {
                   entry.tone === "cyan"
                     ? "text-sky-300 font-semibold"
                     : entry.tone === "green"
-                    ? "text-emerald-300"
+                    ? "text-[#C4B5FD]"
                     : entry.tone === "brand"
                     ? "text-[#DF9ED4]"
                     : entry.tone === "amber"
@@ -455,7 +455,7 @@ export function HeroPlayground() {
                   }`}
                 >
                   {preset.icon === "watchdog" && <ShieldAlert className="w-3 h-3 text-rose-400" />}
-                  {preset.icon === "doctor" && <Cpu className="w-3 h-3 text-emerald-300" />}
+                  {preset.icon === "doctor" && <Cpu className="w-3 h-3 text-[#C4B5FD]" />}
                   {preset.icon === "eval" && <Zap className="w-3 h-3 text-sky-300" />}
                   {preset.icon === "build" && <Terminal className="w-3 h-3 text-[#DF9ED4]" />}
                   {preset.label}

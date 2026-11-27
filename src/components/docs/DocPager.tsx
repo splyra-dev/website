@@ -34,13 +34,13 @@ export function DocPager({
       {next ? (
         <Link
           href={next.href}
-          className="group p-4 rounded-xl border border-borderSubtle bg-surface hover:border-signal-green/40 transition-colors flex flex-col items-end text-right"
+          className="group p-4 rounded-xl border border-borderSubtle bg-surface hover:border-brand/40 transition-colors flex flex-col items-end text-right"
         >
           <span className="inline-flex items-center gap-1.5 text-xs font-mono text-ink-muted mb-1">
             下一篇
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </span>
-          <span className="text-sm font-semibold text-ink-primary group-hover:text-signal-green transition-colors">
+          <span className="text-sm font-semibold text-ink-primary group-hover:text-brand transition-colors">
             {next.title}
           </span>
         </Link>

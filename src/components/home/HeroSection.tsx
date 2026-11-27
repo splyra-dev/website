@@ -42,9 +42,9 @@ export function HeroSection() {
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-ink-primary leading-[1.16]">
-            一份 Lua，热调试插桩，
-            <span className="block mt-1.5 bg-gradient-to-r from-brand via-signal-cyan to-signal-green bg-clip-text text-transparent">
-              秒出独立 Xposed 模块
+            Android 动态插桩引擎，
+            <span className="block mt-1.5 bg-gradient-to-r from-brand via-[#C86BB8] to-[#7C6CE6] dark:via-[#EAB8E3] dark:to-[#B9A4F8] bg-clip-text text-transparent">
+              热调试与独立模块合二为一
             </span>
           </h1>
 
@@ -84,7 +84,7 @@ export function HeroSection() {
               <Terminal className="w-3.5 h-3.5 text-brand shrink-0" />
               <span className="truncate max-w-[230px] sm:max-w-none">{INIT_CMD}</span>
               {copiedCmd ? (
-                <Check className="w-3.5 h-3.5 text-signal-green shrink-0" />
+                <Check className="w-3.5 h-3.5 text-brand shrink-0" />
               ) : (
                 <Copy className="w-3.5 h-3.5 text-ink-muted shrink-0" />
               )}

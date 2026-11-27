@@ -14,7 +14,7 @@ const HIGHLIGHTS = [
   {
     value: "~2.84 MB",
     label: "免 Gradle 独立模块出包",
-    accent: "text-signal-green",
+    accent: "text-[#7C6CE6] dark:text-[#C4B5FD]",
   },
   {
     value: "0 权限 UI",
