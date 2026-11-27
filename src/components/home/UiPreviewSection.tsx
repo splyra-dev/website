@@ -32,7 +32,7 @@ const OVERLAY_CODE = [
   '            Ui.Switch("无敌模式", god)',
   '            Ui.Slider("倍速", spd, 0.5, 5.0, 0.5)',
   "            Ui.When(god, function()",
-  '                Ui.Text("已激活高级选项"):color("#3FB950")',
+  '                Ui.Text("已激活高级选项"):color("#7CE3B3")',
   "            end)",
   "        end)",
   '        Ui.Tab("日志", function() Ui.LogView() end)',
@@ -58,7 +58,7 @@ const PAGE_CODE = [
   '                Log.i("settings", "speed ->", v)',
   "            end)",
   "        end)",
-  '    end):theme("dark"):accent("#38BDF8")',
+  '    end):theme("dark"):accent("#DF9ED4")',
   "end",
 ];
 
@@ -122,32 +122,32 @@ export function UiPreviewSection() {
   const codeLines = mode === "overlay" ? OVERLAY_CODE : PAGE_CODE;
 
   return (
-    <section className="border-t border-b border-borderSubtle bg-surface/40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-        {/* Section Header + Mode Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+    <section className="border-t border-borderSubtle bg-surface/30">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-24">
+        {/* Header + Mode Switch */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div>
-            <div className="text-xs font-mono uppercase tracking-wider text-signal-green mb-2">
-              Zero-Permission Native UI & Cross-Process State
+            <div className="text-xs font-mono uppercase tracking-wider text-brand mb-2">
+              Zero-Permission Native UI
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
-              零权限悬浮球 & 独立模块设置页预览器
+              零权限悬浮球 &amp; 独立设置页
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-ink-secondary max-w-2xl">
-              一套响应式 <code className="font-mono text-signal-cyan">Ui.state</code> DSL，既能在宿主 <code className="font-mono">DecorView</code> 内渲染三态悬浮窗，也能在独立模块中构建全屏设置页并通过 <code className="font-mono">RemotePreferences</code> 自动同步。
+            <p className="mt-2.5 text-sm sm:text-base text-ink-secondary max-w-xl">
+              同一套响应式 <code className="font-mono text-brand">Ui.state</code> DSL，既可挂载宿主 <code className="font-mono">DecorView</code>，也能作为独立模块全屏设置页通过 <code className="font-mono">RemotePreferences</code> 自动同步。
             </p>
           </div>
 
-          <div className="inline-flex p-1 rounded-xl border border-borderStrong bg-surface self-start">
+          <div className="inline-flex p-1 rounded-full bg-surface border border-borderSubtle self-start">
             <button
               type="button"
               onClick={() => {
                 setMode("overlay");
                 setActiveCodeLines([8, 11, 12]);
               }}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-mono font-medium transition-colors ${
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-mono transition-all ${
                 mode === "overlay"
-                  ? "bg-signal-green text-slate-950 font-semibold"
+                  ? "bg-brand text-[#140E1A] font-semibold shadow-sm"
                   : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
@@ -159,9 +159,9 @@ export function UiPreviewSection() {
                 setMode("page");
                 setActiveCodeLines([4, 7, 10]);
               }}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-mono font-medium transition-colors ${
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-mono transition-all ${
                 mode === "page"
-                  ? "bg-signal-cyan text-slate-950 font-semibold"
+                  ? "bg-signal-cyan text-[#0B111A] font-semibold shadow-sm"
                   : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
@@ -170,41 +170,33 @@ export function UiPreviewSection() {
           </div>
         </div>
 
-        {/* Main 2-column Interactive Stage */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* 2-Column Stage */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left: Phone Mockup */}
-          <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="w-full max-w-[340px] rounded-[2.2rem] p-3 bg-[#10151E] border-2 border-slate-700/80 shadow-2xl">
-              {/* Phone Screen */}
-              <div className="relative h-[530px] rounded-[1.6rem] bg-[#07090D] border border-slate-800 overflow-hidden flex flex-col">
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="w-full max-w-[330px] rounded-[2.4rem] p-3 bg-[#171422] shadow-[0_24px_70px_-15px_rgba(0,0,0,0.6)]">
+              <div className="relative h-[515px] rounded-[1.8rem] bg-[#0B0A11] overflow-hidden flex flex-col">
                 {/* Status Bar */}
-                <div className="px-5 py-2 flex items-center justify-between text-[10px] font-mono text-slate-400 border-b border-slate-800/70 bg-[#0A0E14]">
+                <div className="px-5 py-2 flex items-center justify-between text-[10px] font-mono text-slate-400 bg-[#100E18]">
                   <span>23:15</span>
-                  <div className="w-16 h-3 rounded-full bg-slate-900 border border-slate-800" />
+                  <div className="w-14 h-2.5 rounded-full bg-black/60" />
                   <span>5G · 92%</span>
                 </div>
 
                 {mode === "overlay" ? (
-                  /* Overlay Mode: Target App Backdrop + Interactive 3-state Floating Overlay */
-                  <div className="relative flex-1 p-4 flex flex-col justify-between bg-gradient-to-b from-[#0B1018] to-[#07090D]">
-                    {/* Simulated Host App UI */}
-                    <div className="space-y-3 opacity-60 pointer-events-none select-none">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono text-slate-400">com.demo.app</span>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
-                          DecorView 挂载
-                        </span>
+                  <div className="relative flex-1 p-4 flex flex-col justify-between bg-gradient-to-b from-[#110F1B] to-[#0B0A11]">
+                    {/* Simulated Host App Backdrop */}
+                    <div className="space-y-3 opacity-55 pointer-events-none select-none">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>com.demo.app</span>
+                        <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px]">DecorView</span>
                       </div>
-                      <div className="h-24 rounded-xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col justify-between">
-                        <div className="text-xs font-semibold text-slate-300">目标应用主界面</div>
-                        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                          <span>Player.HP: {godMode ? "∞ (LOCKED)" : "1200"}</span>
+                      <div className="h-20 rounded-2xl bg-white/[0.04] p-3 flex flex-col justify-between">
+                        <div className="text-xs font-medium text-slate-300">目标应用界面</div>
+                        <div className="flex justify-between text-[11px] font-mono text-slate-400">
+                          <span>HP: {godMode ? "∞ (LOCKED)" : "1200"}</span>
                           <span>Speed: {speed.toFixed(1)}x</span>
                         </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="h-14 rounded-lg bg-slate-900/70 border border-slate-800/80" />
-                        <div className="h-14 rounded-lg bg-slate-900/70 border border-slate-800/80" />
                       </div>
                     </div>
 
@@ -215,14 +207,14 @@ export function UiPreviewSection() {
                           initial={{ opacity: 0, y: -8 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
-                          className="absolute top-3 left-4 right-4 z-30 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-mono text-center"
+                          className="absolute top-3 left-4 right-4 z-30 px-3 py-1.5 rounded-full bg-amber-400/20 text-amber-200 text-[11px] font-mono text-center backdrop-blur-md"
                         >
-                          音量键双击急救触发 · 已置顶重载
+                          音量键双击急救 · 已置顶重载
                         </motion.div>
                       )}
                     </AnimatePresence>
 
-                    {/* Three-State Overlay Widget */}
+                    {/* 3-State Overlay */}
                     <div className="relative z-20 flex-1 flex items-center justify-center">
                       {overlayState === "BALL" && (
                         <motion.button
@@ -232,7 +224,7 @@ export function UiPreviewSection() {
                             setOverlayState("EXPANDED");
                             setActiveCodeLines([8, 19]);
                           }}
-                          className="ml-auto mr-1 w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-sky-500 text-slate-950 font-bold shadow-lg shadow-emerald-500/30 flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+                          className="ml-auto mr-1 w-14 h-14 rounded-full bg-gradient-to-br from-[#DF9ED4] to-[#8CD4FF] text-[#140E1A] font-bold shadow-lg shadow-[#DF9ED4]/30 flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform"
                           title="点击悬浮球展开面板"
                         >
                           <span className="text-lg leading-none">⚡</span>
@@ -243,12 +235,12 @@ export function UiPreviewSection() {
                       {overlayState === "MINI" && (
                         <motion.div
                           layoutId="overlay-shell"
-                          className="w-full rounded-xl border border-emerald-500/40 bg-[#0D131D]/95 backdrop-blur-md px-3.5 py-2.5 shadow-xl flex items-center justify-between"
+                          className="w-full rounded-2xl bg-[#181524]/95 backdrop-blur-md px-3.5 py-2.5 shadow-xl flex items-center justify-between border border-white/[0.08]"
                         >
                           <div className="flex items-center gap-2">
                             <span className="text-sm">⚡</span>
                             <span className="text-xs font-mono font-semibold text-white">Splyra MINI</span>
-                            <span className="text-[10px] font-mono text-emerald-400">
+                            <span className="text-[10px] font-mono text-[#DF9ED4]">
                               {speed.toFixed(1)}x
                             </span>
                           </div>
@@ -256,7 +248,7 @@ export function UiPreviewSection() {
                             <button
                               type="button"
                               onClick={() => setOverlayState("EXPANDED")}
-                              className="p-1 rounded bg-slate-800 text-slate-300 hover:text-white"
+                              className="p-1.5 rounded-lg bg-white/[0.06] text-slate-300 hover:text-white"
                               aria-label="展开面板"
                             >
                               <Maximize2 className="w-3.5 h-3.5" />
@@ -264,7 +256,7 @@ export function UiPreviewSection() {
                             <button
                               type="button"
                               onClick={() => setOverlayState("BALL")}
-                              className="p-1 rounded bg-slate-800 text-slate-300 hover:text-white"
+                              className="p-1.5 rounded-lg bg-white/[0.06] text-slate-300 hover:text-white"
                               aria-label="收起为悬浮球"
                             >
                               <Minimize2 className="w-3.5 h-3.5" />
@@ -276,31 +268,29 @@ export function UiPreviewSection() {
                       {overlayState === "EXPANDED" && (
                         <motion.div
                           layoutId="overlay-shell"
-                          className="w-full rounded-2xl border border-emerald-500/40 bg-[#0D131D]/95 backdrop-blur-md shadow-2xl overflow-hidden"
+                          className="w-full rounded-2xl bg-[#171423]/95 backdrop-blur-md shadow-2xl overflow-hidden border border-white/[0.09]"
                         >
-                          {/* Overlay Header */}
-                          <div className="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between bg-[#111826]">
+                          <div className="px-3.5 py-2.5 flex items-center justify-between bg-white/[0.03]">
                             <span className="text-xs font-mono font-bold text-white">⚡ Splyra</span>
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => setOverlayState("MINI")}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 hover:text-white"
+                                className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.06] text-slate-300 hover:text-white"
                               >
                                 MINI
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setOverlayState("BALL")}
-                                className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300 hover:text-white"
+                                className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.06] text-slate-300 hover:text-white"
                               >
                                 BALL
                               </button>
                             </div>
                           </div>
 
-                          {/* Tabs */}
-                          <div className="grid grid-cols-3 border-b border-slate-800 text-[11px] font-mono">
+                          <div className="grid grid-cols-3 border-y border-white/[0.06] text-[11px] font-mono">
                             {[
                               { id: "features", label: "功能" },
                               { id: "logs", label: "日志" },
@@ -317,7 +307,7 @@ export function UiPreviewSection() {
                                 }}
                                 className={`py-2 transition-colors ${
                                   overlayTab === t.id
-                                    ? "text-emerald-400 border-b-2 border-emerald-400 bg-emerald-500/5"
+                                    ? "text-[#DF9ED4] bg-[#DF9ED4]/10 font-semibold"
                                     : "text-slate-400 hover:text-slate-200"
                                 }`}
                               >
@@ -326,15 +316,14 @@ export function UiPreviewSection() {
                             ))}
                           </div>
 
-                          {/* Tab Body */}
                           <div className="p-3.5 min-h-[210px]">
                             {overlayTab === "features" && (
-                              <div className="space-y-3.5">
+                              <div className="space-y-3">
                                 <div className="text-xs font-mono text-slate-300 tabular-nums">
-                                  当前倍速: <span className="text-sky-400 font-bold">{speed.toFixed(1)}x</span>
+                                  当前倍速: <span className="text-[#8CD4FF] font-bold">{speed.toFixed(1)}x</span>
                                 </div>
 
-                                <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                                <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04]">
                                   <span className="text-xs font-medium text-slate-200">无敌模式</span>
                                   <button
                                     type="button"
@@ -342,7 +331,7 @@ export function UiPreviewSection() {
                                     aria-checked={godMode}
                                     onClick={handleToggleGod}
                                     className={`w-10 h-5 rounded-full transition-colors p-0.5 ${
-                                      godMode ? "bg-emerald-500" : "bg-slate-700"
+                                      godMode ? "bg-[#DF9ED4]" : "bg-slate-700"
                                     }`}
                                   >
                                     <div
@@ -353,10 +342,10 @@ export function UiPreviewSection() {
                                   </button>
                                 </div>
 
-                                <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+                                <div className="p-2.5 rounded-xl bg-white/[0.04] space-y-1.5">
                                   <div className="flex justify-between text-[11px] font-mono text-slate-400">
                                     <span>倍速 (0.5 - 5.0)</span>
-                                    <span className="text-emerald-400 tabular-nums">{speed.toFixed(1)}x</span>
+                                    <span className="text-[#7CE3B3] tabular-nums">{speed.toFixed(1)}x</span>
                                   </div>
                                   <input
                                     type="range"
@@ -365,13 +354,13 @@ export function UiPreviewSection() {
                                     step={0.5}
                                     value={speed}
                                     onChange={(e) => handleSpeedChange(parseFloat(e.target.value))}
-                                    className="w-full accent-emerald-400 cursor-pointer"
+                                    className="w-full accent-[#DF9ED4] cursor-pointer"
                                     aria-label="倍速调节"
                                   />
                                 </div>
 
                                 {godMode && (
-                                  <div className="px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-mono text-emerald-300 flex items-center gap-1.5">
+                                  <div className="px-3 py-2 rounded-xl bg-emerald-400/15 text-[11px] font-mono text-emerald-300 flex items-center gap-1.5">
                                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                     Ui.When: 已激活高级选项
                                   </div>
@@ -396,20 +385,20 @@ export function UiPreviewSection() {
                                     type="text"
                                     value={replInput}
                                     onChange={(e) => setReplInput(e.target.value)}
-                                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-400"
+                                    className="flex-1 px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/10 text-slate-200 focus:outline-none focus:border-[#DF9ED4]"
                                   />
                                   <button
                                     type="button"
                                     onClick={() => runMiniRepl(replInput)}
-                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold"
+                                    className="px-3 py-1.5 rounded-xl bg-[#DF9ED4] text-[#140E1A] font-bold"
                                   >
                                     Eval
                                   </button>
                                 </div>
-                                <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-emerald-400 min-h-[70px]">
+                                <div className="p-2.5 rounded-xl bg-black/35 text-emerald-300 min-h-[70px]">
                                   {replOut}
                                 </div>
-                                <div className="flex flex-wrap gap-1">
+                                <div className="flex flex-wrap gap-1.5">
                                   {["return Sys.abi()", "return 1 + 1"].map((cmd) => (
                                     <button
                                       key={cmd}
@@ -418,7 +407,7 @@ export function UiPreviewSection() {
                                         setReplInput(cmd);
                                         runMiniRepl(cmd);
                                       }}
-                                      className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] hover:text-white"
+                                      className="px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 text-[10px] hover:text-white"
                                     >
                                       {cmd}
                                     </button>
@@ -431,18 +420,18 @@ export function UiPreviewSection() {
                       )}
                     </div>
 
-                    {/* Bottom Controls inside Phone */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                    {/* Bottom Controls */}
+                    <div className="flex items-center justify-between gap-2 pt-2">
                       <div className="flex items-center gap-1">
                         {(["BALL", "MINI", "EXPANDED"] as OverlayState[]).map((st) => (
                           <button
                             key={st}
                             type="button"
                             onClick={() => setOverlayState(st)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
                               overlayState === st
-                                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                                : "bg-slate-900 text-slate-400 border border-slate-800"
+                                ? "bg-[#DF9ED4]/20 text-[#DF9ED4]"
+                                : "bg-white/[0.05] text-slate-400"
                             }`}
                           >
                             {st}
@@ -452,7 +441,7 @@ export function UiPreviewSection() {
                       <button
                         type="button"
                         onClick={handleVolumeRescue}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-mono hover:bg-amber-500/25"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-300/15 text-amber-200 text-[10px] font-mono hover:bg-amber-300/25"
                       >
                         <Volume2 className="w-3 h-3" />
                         双击音量键急救
@@ -460,22 +449,22 @@ export function UiPreviewSection() {
                     </div>
                   </div>
                 ) : (
-                  /* Ui.Page Mode: Full-screen Standalone Module Settings UI */
-                  <div className="flex-1 p-4 flex flex-col justify-between bg-[#0D1117]">
+                  /* Ui.Page Mode */
+                  <div className="flex-1 p-4 flex flex-col justify-between bg-[#100E18]">
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                      <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
                         <div>
                           <div className="text-base font-bold text-white">模块设置</div>
-                          <div className="text-[11px] font-mono text-sky-400">
+                          <div className="text-[11px] font-mono text-[#8CD4FF]">
                             com.author.mymod · Ui.Page
                           </div>
                         </div>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#8CD4FF]/15 text-[#8CD4FF]">
                           纯 UI 进程
                         </span>
                       </div>
 
-                      <div className="p-3.5 rounded-2xl bg-[#131922] border border-slate-800 space-y-4">
+                      <div className="p-3.5 rounded-2xl bg-white/[0.04] space-y-4">
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="text-xs font-semibold text-white">无敌模式</div>
@@ -487,7 +476,7 @@ export function UiPreviewSection() {
                             aria-checked={godMode}
                             onClick={handleToggleGod}
                             className={`w-10 h-5 rounded-full transition-colors p-0.5 ${
-                              godMode ? "bg-sky-400" : "bg-slate-700"
+                              godMode ? "bg-[#8CD4FF]" : "bg-slate-700"
                             }`}
                           >
                             <div
@@ -498,10 +487,10 @@ export function UiPreviewSection() {
                           </button>
                         </div>
 
-                        <div className="space-y-1.5 pt-2 border-t border-slate-800/80">
+                        <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
                           <div className="flex justify-between text-xs">
                             <span className="text-white font-medium">倍速</span>
-                            <span className="font-mono text-sky-400 tabular-nums">{speed.toFixed(1)}x</span>
+                            <span className="font-mono text-[#8CD4FF] tabular-nums">{speed.toFixed(1)}x</span>
                           </div>
                           <input
                             type="range"
@@ -510,44 +499,42 @@ export function UiPreviewSection() {
                             step={0.5}
                             value={speed}
                             onChange={(e) => handleSpeedChange(parseFloat(e.target.value))}
-                            className="w-full accent-sky-400 cursor-pointer"
+                            className="w-full accent-[#8CD4FF] cursor-pointer"
                             aria-label="设置页倍速滑块"
                           />
                         </div>
                       </div>
 
-                      {/* Cross-process Sync Flow inside/below preview */}
                       <div
                         key={syncPulseKey}
-                        className="p-3 rounded-xl bg-slate-950/90 border border-sky-500/30 space-y-2"
+                        className="p-3 rounded-2xl bg-black/35 space-y-2"
                       >
-                        <div className="flex items-center justify-between text-[10px] font-mono text-sky-400">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#8CD4FF]">
                           <span className="inline-flex items-center gap-1">
                             <RefreshCw className="w-3 h-3" />
-                            跨进程配置流实时同步
+                            跨进程配置实时同步
                           </span>
-                          <span>2-Stage Sync</span>
                         </div>
                         <div className="space-y-1.5 text-[10px] font-mono">
-                          <div className="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300 flex justify-between">
+                          <div className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-slate-300 flex justify-between">
                             <span>1. 本地 splyra_ui_state.xml</span>
-                            <span className="text-emerald-400">god={String(godMode)}</span>
+                            <span className="text-emerald-300">god={String(godMode)}</span>
                           </div>
-                          <div className="flex justify-center text-sky-400">↓ 镜像写入</div>
-                          <div className="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300 flex justify-between">
+                          <div className="flex justify-center text-[#8CD4FF]">↓ 镜像写入</div>
+                          <div className="px-2.5 py-1 rounded-lg bg-white/[0.04] text-slate-300 flex justify-between">
                             <span>2. XposedService.RemotePrefs</span>
-                            <span className="text-sky-400">spd={speed.toFixed(1)}</span>
+                            <span className="text-[#8CD4FF]">spd={speed.toFixed(1)}</span>
                           </div>
-                          <div className="flex justify-center text-emerald-400">↓ 目标进程优先读取</div>
-                          <div className="px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                          <div className="flex justify-center text-emerald-300">↓ 目标进程优先读取</div>
+                          <div className="px-2.5 py-1 rounded-lg bg-emerald-400/12 text-emerald-300">
                             3. main.lua 生效 Hook 开关
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-[10px] font-mono text-slate-500 text-center pt-2 border-t border-slate-800/70">
-                      WindowInsets 安全区自适应 · 无页脚本时不启动 LuaJIT
+                    <div className="text-[10px] font-mono text-slate-500 text-center pt-2">
+                      无 page 脚本时不启动 LuaJIT（零额外开销）
                     </div>
                   </div>
                 )}
@@ -555,16 +542,16 @@ export function UiPreviewSection() {
             </div>
           </div>
 
-          {/* Right: Synchronized Lua Code + Capability Summary */}
+          {/* Right: Synchronized Lua Code */}
           <div className="lg:col-span-7 space-y-5">
-            <div className="rounded-2xl border border-borderStrong bg-[#0A0E14] overflow-hidden shadow-xl">
-              <div className="px-4 py-2.5 border-b border-slate-800 bg-[#0D1117] flex items-center justify-between">
+            <div className="rounded-3xl bg-[#100E18] border border-white/[0.08] overflow-hidden shadow-2xl">
+              <div className="px-5 py-3 bg-[#151320]/90 border-b border-white/[0.06] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
-                  <Smartphone className="w-4 h-4 text-emerald-400" />
+                  <Smartphone className="w-4 h-4 text-[#DF9ED4]" />
                   <span>{mode === "overlay" ? "src/main.lua (Ui.Overlay)" : "src/page.lua (Ui.Page)"}</span>
                 </div>
-                <span className="text-[11px] font-mono text-sky-400">
-                  拨动左侧控件实时联动高亮
+                <span className="text-[11px] font-mono text-[#8CD4FF]">
+                  控件交互联动高亮
                 </span>
               </div>
 
@@ -575,10 +562,8 @@ export function UiPreviewSection() {
                   return (
                     <div
                       key={num}
-                      className={`flex px-2 rounded transition-colors ${
-                        hl
-                          ? "bg-sky-500/15 border-l-2 border-sky-400 text-white"
-                          : "border-l-2 border-transparent text-slate-300"
+                      className={`flex px-2.5 rounded-lg transition-colors ${
+                        hl ? "bg-[#DF9ED4]/14 text-white" : "text-slate-300"
                       }`}
                     >
                       <span className="w-6 shrink-0 select-none text-right pr-3 text-slate-600 tabular-nums">
@@ -591,25 +576,10 @@ export function UiPreviewSection() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl border border-borderSubtle bg-surface">
-                <div className="text-xs font-mono text-signal-green mb-1">宿主内悬浮窗亮点</div>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  默认 <code className="font-mono">mountMode(&quot;decor&quot;)</code>，全原生控件零自定义 View 子类、禁用焦点抢占，兼容强检测与 MIUI/HyperOS；内置 450ms 双击音量键急救置顶。
-                </p>
-              </div>
-              <div className="p-4 rounded-xl border border-borderSubtle bg-surface">
-                <div className="text-xs font-mono text-signal-cyan mb-1">独立设置页边界</div>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  页面进程支持 <code className="font-mono">require</code>、<code className="font-mono">Bundle.loadDex/loadSo</code>、<code className="font-mono">Log/Sys/Json/Crypto/Fs</code>；无注入环境，Hook 统一由 <code className="font-mono">main.lua</code> 读取 <code className="font-mono">Ui.state</code> 后执行。
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-6 px-1">
               <Link
                 href="/docs/tutorials/ui-and-settings"
-                className="inline-flex items-center gap-1.5 text-sm font-mono text-signal-green hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-mono text-brand hover:underline"
               >
                 阅读 UI 实战教程 <ArrowRight className="w-4 h-4" />
               </Link>
@@ -617,7 +587,7 @@ export function UiPreviewSection() {
                 href="/docs/api/ui"
                 className="inline-flex items-center gap-1.5 text-sm font-mono text-signal-cyan hover:underline"
               >
-                查看 Ui 模块完整 API <ArrowUpRight className="w-4 h-4" />
+                查看 Ui 模块 API <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
           </div>

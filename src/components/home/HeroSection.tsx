@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Copy, Check, Terminal } from "lucide-react";
 import { HeroPlayground } from "./HeroPlayground";
+import { SITE_CONFIG } from "@/lib/site";
 
 const INIT_CMD = "./splyra init my-mod --template ui -p com.demo.app";
 
@@ -21,62 +22,66 @@ export function HeroSection() {
   };
 
   return (
-    <section className="relative overflow-hidden border-b border-borderSubtle cyber-grid">
-      {/* Ambient oscilloscope radial glow */}
+    <section className="relative overflow-hidden">
+      {/* Soft Orchid & Moonlight Ambient Glow */}
       <div
-        className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[820px] h-[420px] rounded-full opacity-25 blur-3xl"
+        className="pointer-events-none absolute -top-36 left-1/2 -translate-x-1/2 w-[780px] h-[380px] rounded-full opacity-35 blur-3xl"
         style={{
           background:
-            "radial-gradient(ellipse at center, rgba(63,185,80,0.35), rgba(56,189,248,0.18) 55%, transparent 75%)",
+            "radial-gradient(ellipse at center, rgba(223,158,212,0.34), rgba(140,212,255,0.16) 55%, transparent 78%)",
         }}
       />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-20">
-        {/* Badge + Headline */}
-        <div className="max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-signal-green/35 bg-signal-green/10 text-signal-green text-xs font-mono mb-5">
-            <span className="w-2 h-2 rounded-full bg-signal-green animate-pulse" />
-            <span>Zig + LuaJIT + LibXposed API 102 · Open Source</span>
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-16 sm:pb-20">
+        {/* Centered, Airy Hero Header */}
+        <div className="max-w-3xl mx-auto text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand/12 text-brand text-xs font-mono mb-6">
+            <span>splyra v{SITE_CONFIG.version}</span>
+            <span className="opacity-40">·</span>
+            <span>Zig + LuaJIT + LibXposed API 102</span>
           </div>
 
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-ink-primary leading-[1.12]">
-            二进制插桩 × 实时热注入
-            <span className="block mt-2 bg-gradient-to-r from-signal-green via-signal-cyan to-signal-amber bg-clip-text text-transparent">
-              一份 Lua 代码，从 REPL 直达独立模块 APK
+          <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-ink-primary leading-[1.16]">
+            一份 Lua，热调试插桩，
+            <span className="block mt-1.5 bg-gradient-to-r from-brand via-signal-cyan to-signal-green bg-clip-text text-transparent">
+              秒出独立 Xposed 模块
             </span>
           </h1>
 
-          <p className="mt-5 text-base sm:text-lg text-ink-secondary max-w-2xl leading-relaxed">
-            Splyra 是面向 Android 逆向调试与 Xposed 模块开发的混合引擎：以纯 Zig 驱动 ARM64/x86_64 Native Hook、IL2CPP 与 Syscall，以 LuaJIT 提供交互式{" "}
-            <code className="font-mono text-signal-cyan">eval / repl</code> 热调试，并支持通过{" "}
-            <code className="font-mono text-signal-green">splyra build</code> 无需 Gradle 秒级封装为独立可安装模块 APK。
+          <p className="mt-5 text-base sm:text-lg text-ink-secondary leading-relaxed">
+            集 Native / Java / IL2CPP / DexKit 于一体的新一代 Android 动态插桩框架。
+            开发期用 <code className="font-mono text-signal-cyan">eval / repl</code> 实时调试，
+            发布时无需 Gradle 一条 <code className="font-mono text-brand">splyra build</code> 封装独立 APK。
           </p>
 
-          {/* Dual CTAs + Copyable CLI Command */}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          {/* Clean CTAs */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/docs/quickstart"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-signal-green text-slate-950 font-semibold text-sm hover:brightness-110 transition-all shadow-lg shadow-signal-green/15"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-brand text-[#140E1A] font-semibold text-sm hover:brightness-110 transition-all shadow-lg shadow-brand/20"
             >
-              5 分钟快速上手
+              5 分钟上手
               <ArrowRight className="w-4 h-4" />
             </Link>
 
             <Link
               href="/docs/api"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-borderStrong bg-surface text-ink-primary font-semibold text-sm hover:border-signal-cyan/50 hover:text-signal-cyan transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-surface/90 border border-borderSubtle text-ink-primary font-semibold text-sm hover:bg-elevated transition-colors"
             >
-              <BookOpen className="w-4 h-4" />
-              查看完整 API
+              <BookOpen className="w-4 h-4 text-signal-cyan" />
+              API 文档
             </Link>
+          </div>
 
+          {/* Minimal copyable init command */}
+          <div className="mt-5 flex justify-center">
             <button
               type="button"
               onClick={copyInit}
-              className="inline-flex items-center gap-2.5 px-4 py-3 rounded-xl border border-borderSubtle bg-surface/90 hover:border-borderStrong text-xs font-mono text-ink-secondary hover:text-ink-primary transition-colors"
+              className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface/65 hover:bg-surface border border-borderSubtle text-xs font-mono text-ink-secondary hover:text-ink-primary transition-colors"
               title="复制初始化命令"
             >
-              <Terminal className="w-3.5 h-3.5 text-signal-green shrink-0" />
+              <Terminal className="w-3.5 h-3.5 text-brand shrink-0" />
               <span className="truncate max-w-[230px] sm:max-w-none">{INIT_CMD}</span>
               {copiedCmd ? (
                 <Check className="w-3.5 h-3.5 text-signal-green shrink-0" />
@@ -88,7 +93,7 @@ export function HeroSection() {
         </div>
 
         {/* Interactive Component ①: CLI & Hook Playground */}
-        <div className="mt-10 sm:mt-12">
+        <div className="mt-12 sm:mt-14">
           <HeroPlayground />
         </div>
       </div>

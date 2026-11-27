@@ -3,35 +3,35 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-code: #0d1117;
-  --border-subtle: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-green: #16a34a;
-  --accent-cyan: #0284c7;
-  --accent-amber: #d97706;
-  --grid-line: rgba(15, 23, 42, 0.045);
+  --bg-canvas: 250 248 252;
+  --bg-surface: 255 255 255;
+  --bg-elevated: 242 238 247;
+  --bg-code: 18 16 26;
+  --border-subtle: rgba(24, 18, 36, 0.08);
+  --border-strong: rgba(182, 95, 168, 0.25);
+  --text-primary: 26 22 37;
+  --text-secondary: 91 83 107;
+  --text-muted: 132 124 148;
+  --accent-primary: 184 90 168;
+  --accent-green: 15 157 118;
+  --accent-cyan: 2 132 199;
+  --accent-amber: 201 122 22;
 }
 
 html.dark {
-  --bg-canvas: #07090d;
-  --bg-surface: #0d1117;
-  --bg-elevated: #131922;
-  --bg-code: #0a0e14;
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --text-primary: #f0f6fc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-green: #3fb950;
-  --accent-cyan: #38bdf8;
-  --accent-amber: #f59e0b;
-  --grid-line: rgba(148, 163, 184, 0.055);
+  --bg-canvas: 11 10 16;
+  --bg-surface: 19 17 27;
+  --bg-elevated: 27 24 38;
+  --bg-code: 14 13 21;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(222, 156, 211, 0.24);
+  --text-primary: 245 242 248;
+  --text-secondary: 166 159 181;
+  --text-muted: 112 105 128;
+  --accent-primary: 223 158 212;
+  --accent-green: 124 227 179;
+  --accent-cyan: 140 212 255;
+  --accent-amber: 245 192 123;
 }
 
 html {
@@ -39,34 +39,17 @@ html {
 }
 
 body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+  background-color: rgb(var(--bg-canvas));
+  color: rgb(var(--text-primary));
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
-}
-
-.cyber-grid {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-.scanline-overlay {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 3px,
-    rgba(255, 255, 255, 0.014) 3px,
-    rgba(255, 255, 255, 0.014) 4px
-  );
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbar for code blocks & terminals */
+/* Soft scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -77,17 +60,17 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(166, 159, 181, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(223, 158, 212, 0.38);
 }
 
 /* Docs markdown typography & Shiki code styling */
 .splyra-prose {
-  color: var(--text-primary);
+  color: rgb(var(--text-primary));
 }
 
 .splyra-prose h1 {
@@ -127,32 +110,32 @@ body {
 }
 
 .splyra-prose p {
-  color: var(--text-secondary);
+  color: rgb(var(--text-secondary));
   line-height: 1.75;
   margin: 0.85rem 0;
 }
 
 .splyra-prose strong {
-  color: var(--text-primary);
+  color: rgb(var(--text-primary));
   font-weight: 600;
 }
 
 .splyra-prose a {
-  color: var(--accent-cyan);
+  color: rgb(var(--accent-cyan));
   text-decoration: none;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  border-bottom: 1px solid rgb(var(--accent-cyan) / 0.35);
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .splyra-prose a:hover {
-  border-bottom-color: var(--accent-cyan);
+  border-bottom-color: rgb(var(--accent-cyan));
 }
 
 .splyra-prose .doc-heading-anchor {
   margin-left: 0.45rem;
   opacity: 0;
   border-bottom: none;
-  color: var(--text-muted);
+  color: rgb(var(--text-muted));
   font-weight: 400;
   transition: opacity 0.15s ease;
 }
@@ -170,7 +153,7 @@ body {
 .splyra-prose ol {
   margin: 0.85rem 0;
   padding-left: 1.4rem;
-  color: var(--text-secondary);
+  color: rgb(var(--text-secondary));
 }
 
 .splyra-prose ul {
@@ -189,10 +172,10 @@ body {
 .splyra-prose blockquote {
   margin: 1.25rem 0;
   padding: 0.85rem 1.1rem;
-  border-left: 3px solid var(--accent-green);
-  background: var(--bg-elevated);
-  border-radius: 0 0.5rem 0.5rem 0;
-  color: var(--text-secondary);
+  border-left: 3px solid rgb(var(--accent-primary));
+  background: rgb(var(--bg-elevated));
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: rgb(var(--text-secondary));
 }
 
 .splyra-prose blockquote p {
@@ -210,9 +193,8 @@ body {
   font-size: 0.85em;
   padding: 0.15rem 0.4rem;
   border-radius: 0.35rem;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  color: var(--accent-cyan);
+  background: rgb(var(--bg-elevated));
+  color: rgb(var(--accent-primary));
   word-break: break-word;
 }
 
@@ -224,26 +206,26 @@ body {
   display: block;
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
-  border-radius: 0.625rem;
-  background: var(--bg-surface);
+  border-radius: 0.75rem;
+  background: rgb(var(--bg-surface));
 }
 
 .splyra-prose thead {
-  background: var(--bg-elevated);
+  background: rgb(var(--bg-elevated));
 }
 
 .splyra-prose th {
   text-align: left;
   padding: 0.65rem 0.9rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: rgb(var(--text-primary));
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 
 .splyra-prose td {
   padding: 0.65rem 0.9rem;
-  color: var(--text-secondary);
+  color: rgb(var(--text-secondary));
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
   line-height: 1.6;
@@ -256,9 +238,9 @@ body {
 .splyra-prose .code-block-wrapper {
   position: relative;
   margin: 1.25rem 0;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: #0a0e14;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0e0d15;
   overflow: hidden;
 }
 
@@ -267,17 +249,17 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0.45rem 0.85rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(255, 255, 255, 0.025);
   font-family: "JetBrains Mono", monospace;
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: #a69fb5;
 }
 
 .splyra-prose pre.shiki {
   margin: 0 !important;
   padding: 1rem 1.1rem !important;
-  background: #0a0e14 !important;
+  background: #0e0d15 !important;
   overflow-x: auto;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.84rem;

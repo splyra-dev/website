@@ -51,8 +51,8 @@ CLI 按以下优先级自动查找 Stub 壳：
 
 ## 3. 构建引擎内部做了什么？
 
-1. **自动按需瘦身 (`dexkit`)**：默认 `"auto"` 会扫描 `src/**/*.lua`；**只有当脚本显式调用 `require("Dex")` 或 `Java.dex` 时**才会保留 `libdexkit.so`，否则自动剔除以大幅减小最终 APK 体积（若仅用离线 `Dex.method(...)` 描述符，可加 `--no-dexkit` 手动排除）。
-2. **多模块 `XposedService` 零冲突**：CLI 自动改写 `AndroidManifest.xml` 中 `<provider>` 的 `android:authorities` 为 `<id>.XposedService`，保证同一台设备上安装多个 Splyra 打包出的独立模块时互不冲突，且各自都能正常使用 `RemotePreferences`。
+1. **自动按需瘦身 (`dexkit`)**：默认 `"auto"` 会扫描 `src/**/*.lua`；**只有当脚本显式调用 `require("Dex")` 或 `Java.dex` 时**才会保留 `libdexkit.so`，否则自动剔除以减小最终 APK 体积（以 `arm64-v8a` Stub 实测为例，裁剪后约 **2.84 MB**，保留 `libdexkit.so` 约 **3.22 MB**；若仅用离线 `Dex.method(...)` 描述符，可加 `--no-dexkit` 手动排除）。
+2. **多模块 `XposedService` 零冲突**：CLI 自动改写 `AndroidManifest.xml` 中 `<provider>` 的 `android:authorities` 为 `<id>.XposedService`，并在 `META-INF/xposed/scope.list` 与 `module.prop` 写入独立作用域与 API 101/102 元信息，保证同一台设备上安装多个 Splyra 打包出的独立模块时互不冲突。
 3. **零拷贝与 16KB 页对齐**：将项目封装为只读 `assets/splyra_code.sly` 与 `assets/splyra_res.sly`（通过 `mmap` 零拷贝挂载），并自动执行 Android 15+ 要求的 **16KB 页对齐**。
 4. **Standalone 安全隔离**：打包后的独立模块默认锁定内置只读资源，**不再回退读取外部 `RemoteFile` / `/sdcard/Android/media` / `/data/local/tmp`**，并默认关闭 `@splyra_repl` 调试套接字与持久化日志文件（需要调试时可显式加 `--debug-repl` / `--session-log` 开启）。
 

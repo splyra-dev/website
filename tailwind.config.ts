@@ -11,21 +11,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "var(--bg-canvas)",
-        surface: "var(--bg-surface)",
-        elevated: "var(--bg-elevated)",
-        codebg: "var(--bg-code)",
+        canvas: "rgb(var(--bg-canvas) / <alpha-value>)",
+        surface: "rgb(var(--bg-surface) / <alpha-value>)",
+        elevated: "rgb(var(--bg-elevated) / <alpha-value>)",
+        codebg: "rgb(var(--bg-code) / <alpha-value>)",
         borderSubtle: "var(--border-subtle)",
         borderStrong: "var(--border-strong)",
+        brand: "rgb(var(--accent-primary) / <alpha-value>)",
         ink: {
-          primary: "var(--text-primary)",
-          secondary: "var(--text-secondary)",
-          muted: "var(--text-muted)",
+          primary: "rgb(var(--text-primary) / <alpha-value>)",
+          secondary: "rgb(var(--text-secondary) / <alpha-value>)",
+          muted: "rgb(var(--text-muted) / <alpha-value>)",
         },
         signal: {
-          green: "var(--accent-green)",
-          cyan: "var(--accent-cyan)",
-          amber: "var(--accent-amber)",
+          green: "rgb(var(--accent-green) / <alpha-value>)",
+          cyan: "rgb(var(--accent-cyan) / <alpha-value>)",
+          amber: "rgb(var(--accent-amber) / <alpha-value>)",
         },
       },
       fontFamily: {
