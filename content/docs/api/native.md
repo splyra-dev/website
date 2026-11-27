@@ -1,0 +1,159 @@
+---
+title: "Native & 内存模块"
+description: "纯 Zig 原生 Hook 引擎：模块符号解析、Inline Hook、Frida 风格 Attach、GOT Hook、特征码扫描、MemoryPatch 与 hookRegisterNatives。"
+badge: "API · Native"
+---
+## 4. Native 模块 (`require("Native")`)
+
+### 4.1 模块与地址解析
+
+| 函数 | 说明 | 返回值 |
+| :--- | :--- | :--- |
+| `Native.onLoad(pattern, cb, [immediate=true])` | 监听动态库加载，回调签名 `cb(mod)`。`immediate=true` 时若目标库已在内存中会立即触发一次回调 | 无 |
+| `Native.module(name)` | 按后缀或文件名查找已加载模块 | `Module \| nil` |
+| `Native.modules([filter])` | 枚举进程内已加载 ELF 模块（按路径子串可选过滤） | `Module[]` |
+| `Native.base(name, [offset])` | 获取模块基址并可选加上偏移 | `Ptr \| nil` |
+| `Native.maps([filter])` | 解析 `/proc/self/maps`（可选路径子串过滤） | `MapEntry[]`（含 `start`, `endAddr`, `size`, `perms`, `path`） |
+| `Native.symbol(mod_or_handle_or_nil, sym)` | 统一符号解析（缓存句柄 -> `dlopen(RTLD_NOLOAD)` -> 纯内存 ELF 符号表）；`Native.dlsym` 为兼容别名 | `Ptr \| nil` |
+| `Native.dlopen(name, [noload=true])` | 获取缓存或 Bionic `soinfo` 不透明句柄（仅用于传给 `dlsym`，非内存地址） | `userdata \| nil` |
+| `Native.resolve(addr)` | 通过 `dladdr` + `maps` 反查代码地址所属模块、偏移和符号 | `ResolvedAddr \| nil` |
+| `Native.ptr(addr)` | 将整数、十六进制字符串 `"0x..."`、cdata 等包装为 `Ptr` 对象 | `Ptr` |
+
+### 4.2 Hook、Attach、GOT Hook 与主动调用
+
+| 函数 | 说明 | 返回值 |
+| :--- | :--- | :--- |
+| `Native.hook(target, sig, fake, [guard_libc])` | 签名式替换 Hook；`fake(orig, ...args)` 中不调 `orig` 即完全替换原函数 | `HookHandle` |
+| `Native.hook(mod_name, sym, sig, fake, [guard_libc])` | 直接指定模块名与符号名安装签名 Hook | `HookHandle` |
+| `Native.attach(target, opts_or_fn, [guard_libc])` | 无签名 Frida 风格 Hook；`opts = { onEnter = fn(args, ctx), onLeave = fn(retval, ctx) }`，或直接传单个函数简写 `onEnter`。**原函数在全局 Lua 锁外执行**（支持 `arm64` / `x86_64`） | `HookHandle` |
+| `Native.attach(mod_name, sym, opts_or_fn, [guard_libc])` | 按模块名 + 符号名安装 `attach` | `HookHandle` |
+| `Native.gotHook(mod_name, sym, sig, fake, [guard_libc])` | 单模块 PLT/GOT Hook：仅改写目标模块自身的 `.got`/`.got.plt` 槽位，不修改目标函数 `.text` 代码段 | `HookHandle` |
+| `Native.hooks()` | 枚举当前所有活跃的 `"hook"` / `"attach"` / `"got"` 槽位（含 `type`, `slot`, `target`, `enabled` 等） | `table[]` |
+| `Native.call(target, sig, ...args)` | 单次主动调用原生函数；参数中若传入 `Ptr` 对象会自动转为 C 指针 | 原生返回值 |
+| `Native.call(mod_name, sym, sig, ...args)` | 按模块名 + 符号名直接调用原生函数 | 原生返回值 |
+| `Native.fn(target, sig)` / `Native.fn(mod_name, sym, sig)` | 缓存 `ffi.cast` 签名并返回可高频复用的 Lua 函数 | `function` |
+
+> 说明：`guard_libc` 省略时自动识别目标是否位于 `libc.so`；为 `true` 时会启用线程级防递归守卫，避免日志/FFI 内部调用 `strcmp`、`fopen` 等触发死循环。
+
+### 4.3 内存读写、权限、扫描与 Patch
+
+以下函数也可直接在 `Ptr` 实例上以冒号链式调用（`addr` 参数可为 `Ptr`、`number`、`"0x..."`、cdata 等）：
+
+- **安全读取**（先检查映射与可读权限）：
+  - `Native.readU8(addr)` / `readU16` / `readU32` / `readU64`
+  - `Native.readS32(addr)` / `readS64` / `readFloat` / `readDouble`
+  - `Native.readPtr(addr) -> Ptr | nil`
+  - `Native.readBytes(addr, len) -> string | nil`（二进制 Lua string）
+  - `Native.readCString(addr, [max_len=512]) -> string | nil`
+- **安全写入与页保护**（`write*` 写入代码页时会自动临时 `mprotect` 加写权限并刷新指令缓存）：
+  - `Native.writeU8(addr, val)` / `writeU16` / `writeU32` / `writeU64` / `writeFloat` / `writeDouble` -> `boolean`
+  - `Native.writeBytes(addr, bytes_str) -> boolean`
+  - `Native.protect(addr, len, prot) -> boolean`（`prot` 支持 `"rwx"`/`"rx"` 字符串或整数掩码）
+- **Patch 工具**（所有快捷/十六进制 Patch 方法默认**立即生效**，并统一返回可随时 `:restore()` / `:modify()` 的 `MemoryPatch`）：
+  - `Native.patchBytes(addr, bytes_str, [autoApply=true]) -> MemoryPatch | nil`（传 `autoApply = false` 可仅构造未应用补丁，稍后手动调 `:modify()` 或交给默认关闭的 `Ui.HookSwitch` 控制）
+  - `Native.patchHex(addr, "90 90 ...", [autoApply=true]) -> MemoryPatch | nil`（默认立即应用，传 `autoApply = false` 可延迟生效）
+  - `Native.nop(addr, [count=1]) -> MemoryPatch | nil`（立即应用对应架构 `NOP` 指令）
+  - `Native.retBool(addr, [val=true]) -> MemoryPatch | nil`（立即应用返回 `true`/`false` 指令）
+  - `Native.retInt(addr, val) -> MemoryPatch | nil`（立即应用返回整数指令；ARM32/Thumb 支持 `0..255`，ARM64 支持 32 位立即数）
+- **特征码扫描**：
+  - `Native.scan("libfoo.so", "FF 03 ?? D1")`：扫描模块内首个 IDA 风格特征码匹配 -> `Ptr | nil`
+  - `Native.scan(ptr, size, "FF 03 ?? D1")`：扫描指定区间首个匹配 -> `Ptr | nil`
+  - `Native.scanAll("libfoo.so", "FF 03 ?? D1")`：返回模块内全部匹配 -> `Ptr[]`
+  - `Native.scanMask(ptr, size, bytes, mask)`：按字节串 + 掩码（如 `"\x48\x8b\x00\x10"`, `"xx?x"`）扫描 -> `Ptr | nil`
+
+### 4.4 `Ptr` 对象
+
+- **运算符**：
+  - `ptr + offset` / `offset + ptr` -> 新 `Ptr`
+  - `ptr - offset` -> 新 `Ptr`；`ptr1 - ptr2` -> 有符号差值整数
+  - `ptr1 == ptr2` -> 比较地址是否相等
+  - `tostring(ptr)` -> `"0x..."`
+- **常用方法**：
+  - `ptr:offset(off)`、`ptr:addr()`、`ptr:toInt()`、`ptr:isNull()`
+  - `ptr:readU8()` ... `ptr:readCString([max])`、`ptr:writeU8(v)` ... `ptr:writeBytes(s)`、`ptr:protect(len, prot)`
+  - `ptr:patchBytes(s, [autoApply=true])`、`ptr:patchHex(hex, [autoApply=true])`、`ptr:nop([count])`、`ptr:retBool([val])`、`ptr:retInt(val)`
+  - `ptr:scan(size, pattern)`、`ptr:scanMask(size, bytes, mask)`
+  - `ptr:hook(sig, fake, [guard])`、`ptr:attach(opts_or_fn, [guard])`
+  - `ptr:call(sig, ...args)`、`ptr:fn(sig)`
+  - `ptr:hex([len=64])`（等价于 `Log.hex(ptr, len)`）
+
+### 4.5 `Module` 对象
+
+- **属性字段**：`mod.name`（文件名）、`mod.path`（完整路径）、`mod.base`（`Ptr | nil`）、`mod.endAddr`（`Ptr | nil`）、`mod.size`（字节数）、`mod.handle`（linker 缓存句柄，可能为 `nil`）
+- **方法**：
+  - `mod:offset(off)` -> `mod.base + off`
+  - `mod:symbol(sym_name)` -> `Ptr | nil`
+  - `mod:exports([filter])` -> `{ { name, addr, size }, ... }`
+  - `mod:imports([filter])` -> `{ { name, got, target }, ... }`
+  - `mod:maps()` -> 该模块在 `/proc/self/maps` 中的映射段数组
+  - `mod:scan(pattern)` / `mod:scanAll(pattern)`
+  - `mod:hook(sym_or_off_or_ptr, sig, fake, [guard])`
+  - `mod:attach(sym_or_off_or_ptr, opts_or_fn, [guard])`
+  - `mod:gotHook(sym_name, sig, fake, [guard])`
+  - `mod:call(sym_or_off_or_ptr, sig, ...args)`
+  - `mod:fn(sym_or_off_or_ptr, sig)`
+
+### 4.6 `HookHandle` 对象
+
+Splyra 全端（`Native` 的 `hook`/`attach`/`gotHook`、`Il2Cpp` 的 `mock`/`hookVTable`/`observe`/`trace`、`Java` 的 `hook`/`replaceReturn`/`nop`/`hookAll`）统一遵循同一套 `HookHandle` 契约，均可直接传给 `Ui.HookSwitch`：
+- `h:enable([bool])`：不传参或传 `nil` 返回当前是否生效；传 `false` 临时摘除/旁路，传 `true` 重新激活（若已 `unhook()` 返回 `false`）
+- `h:unhook() -> boolean`：永久解除钩子并释放槽位与引用
+- `h:isEnabled() -> boolean`：返回是否处于激活态（未 `unhook` 且已启用）
+- `h:isUnhooked() -> boolean`：返回是否已被永久摘除
+
+### 4.7 `AttachArgs` / `AttachCtx` / `AttachRetval` 对象
+
+> **注意（下标规则）**：`AttachArgs` 的寄存器/栈索引采用 **0 起始下标**（`args[0] .. args[15]` 对应 ARM64 `X0..X7` / `Q0..Q7` 与栈参；实例方法若未声明为 `static`，通常 `args[0]` 为 `this` 指针）。
+
+在 `Native.attach(target, { onEnter = function(args, ctx) ... end, onLeave = function(retval, ctx) ... end })` 中使用：
+- **`args`（仅在 `onEnter` 期间有效）**：
+  - `args[0] .. args[15]`：读取参数寄存器与栈上参数，返回 `Ptr`（空指针返回 `0x0`）
+  - `args[i] = val`（或 `args:set(i, val)`）：在进入原函数前改写参数（支持 `Ptr`、`number`、`boolean`）
+  - `args:get(i)`：同 `args[i]`
+  - `args:getFloat(i)` / `args:getDouble(i)`：读取浮点参数寄存器（`q0..q7` / `xmm0..xmm7`）
+  - `args:setFloat(i, val)` / `args:setDouble(i, val)`：在进入原函数前修改浮点参数寄存器
+  - `args:cstr(i)`：高速读取参数指向的 C 字符串（仅用 `msync` 按页校验，适合 `strcmp` 等高频 Hook）
+- **`ctx`（单次调用在 `onEnter` 与 `onLeave` 间共享）**：
+  - 任意自定义字段（如 `ctx.buf = args[1]`）
+  - `ctx.returnAddress`：调用者返回地址 `Ptr`
+  - `ctx:backtrace([max=16])`（仅 `onEnter` 内有效）：基于调用者 `LR + FP` 回溯完整调用链
+  - `ctx:skip([retval=0])`（仅 `onEnter` 内有效）：跳过原函数执行并直接以指定值返回（若同时定义了 `onLeave`，会先走 `onLeave`）
+- **`retval`（仅在 `onLeave` 期间有效可修改）**：
+  - `retval:replace(val)`：篡改整数/指针返回值寄存器
+  - `retval:replaceFloat(val)` / `retval:replaceDouble(val)`：篡改单/双精度浮点返回值寄存器（`s0`/`d0` 或 `xmm0`）
+  - `retval:toPtr()`、`retval:toInt()`、`retval:toInt32()`（有符号 32 位转换）、`retval:toFloat()`、`retval:toDouble()`、`retval:isNull()`、`retval:addr()`
+  - `retval:readCString()`、`retval:hex([len=64])`
+
+### 4.8 `MemoryPatch` 对象
+
+- `p:modify() -> boolean`：应用补丁
+- `p:restore() -> boolean`：还原原始字节
+- `p:isApplied() -> boolean`：是否已应用
+
+### 4.9 `ResolvedAddr` 对象
+
+- 字段：`addr`（`Ptr`）、`module`、`path`、`base`（`Ptr | nil`）、`offset`、`symbol`、`symbolOffset`、`text`
+- `tostring(resolved)` 返回 `text`
+
+---
+
+### 11.4 `Native.hookRegisterNatives([cb], [opts])`
+
+监听 JNI `RegisterNatives` 动态注册——常用于脱壳后定位真正实现的 native 方法、或在加固 App 中拿到 `fnPtr` 直接 Hook。
+
+- `cb(className, entries, rc)`：`entries` 为数组，每项含 `{ name, sig, signature, fnPtr, resolved }`
+  - `fnPtr` 为注册的函数地址（`Ptr`），`resolved` 为 `Native.resolve(fnPtr)` 结果（所属 `.so` 与符号）
+- 不传 `cb` 时自动把所属 `.so + offset` 打印到日志
+- `opts.filter`：类名过滤（子串匹配，如 `"com.example.game"`）
+- 返回句柄支持 `:enable([bool])` / `:isEnabled()` / `:unhook()` / `:isUnhooked()`
+
+```lua
+local Native = require("Native")
+function onNativeInit()
+    Native.hookRegisterNatives(function(clsName, entries, rc)
+        for _, e in ipairs(entries) do
+            print("RegisterNatives:", clsName, e.name, e.sig, e.resolved)
+        end
+    end, { filter = "com.example" })
+end
+```

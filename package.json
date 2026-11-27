@@ -1,0 +1,48 @@
+{
+  "name": "splyra-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Official website and documentation center for Splyra — Zig + LuaJIT + LibXposed API 102 Android dynamic instrumentation and standalone Xposed module framework.",
+  "scripts": {
+    "build:search": "node scripts/build-search-index.mjs",
+    "predev": "npm run build:search",
+    "dev": "next dev",
+    "prebuild": "npm run build:search",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.1.1",
+    "@fontsource/space-grotesk": "^5.1.1",
+    "@shikijs/rehype": "^3.2.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.4.7",
+    "github-slugger": "^2.0.0",
+    "gray-matter": "^4.0.3",
+    "lucide-react": "^0.475.0",
+    "next": "^15.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rehype-autolink-headings": "^7.1.0",
+    "rehype-slug": "^6.0.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.1",
+    "shiki": "^3.2.1",
+    "tailwind-merge": "^3.0.2",
+    "unified": "^11.0.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.16",
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.2",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
+  }
+}

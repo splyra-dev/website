@@ -1,0 +1,59 @@
+---
+title: "Log 与 Sys 系统模块"
+description: "防递归 Logcat/会话文件双通道日志、Hexdump 工具，以及架构探测、主线程调度、后台异步与回溯 API。"
+badge: "API · Log / Sys"
+---
+## 5. Log 模块 (`require("Log")`)
+
+所有输出方法内部自带 `libc` 防递归守卫，并同时同步到 Logcat 与 REPL：
+
+| 函数 | 说明 |
+| :--- | :--- |
+| `Log.v(...)` / `Log.d(...)` / `Log.i(...)` / `Log.w(...)` / `Log.e(...)` | 按对应日志等级输出多参数（自动 `tostring`，空格拼接） |
+| `Log.setTag(tag)` / `Log.getTag()` | 设置/读取当前 Logcat Tag（长度 `1..63`，默认 `"Splyra"`） |
+| `Log.getFile()` | 返回当前正在实时写入的会话日志文件路径（未启用或已关闭时返回 `nil`） |
+| `Log.setFile(path_or_false)` | 手动切换日志输出文件路径，或传 `false`/`nil` 关闭本地文件写入 |
+| `Log.dump(val, [opts_or_depth])` | 调用全局 `dump()` 并以 Debug 级别打印 |
+| `Log.hex(ptr_or_bytes, [len=64])` / `Log.hexdump(...)` | 打印 16 字节/行经典 Hex + ASCII 转储（支持内存指针或 Lua 字节串，安全校验不可读地址） |
+| `Log.hexString(ptr_or_bytes, [len=64])` | 仅返回格式化后的 hexdump 字符串（不自动打印），读取失败返回 `nil` |
+
+> **自动会话日志持久化**：每次注入目标应用运行后，Splyra 会在宿主应用首次获取到 `Application` 时自动创建独立会话日志文件（无需额外存储权限，优先保存至 `/sdcard/Android/media/<pkg>/splyra_logs/YYYYMMDD_HHMMSS_pid<PID>.log` 方便系统/MT 文件管理器直接浏览，不可写时回退 `/sdcard/Android/data/<pkg>/files/splyra_logs/`）。底层直接通过 Linux 系统调用实时落盘（防闪退丢日志且免疫 `libc.so` Hook 递归），并自动按时间顺序回放 `Application` 初始化前的早启动日志；单目录最多保留最近 `30` 份历史日志，单文件上限 `16 MB`。
+
+### 5.1 长日志与内嵌 NUL 的处理约定
+
+三个输出通道的容量不同，行为也不同，排查「日志显示不全」时按下表对照：
+
+| 通道 | 容量 | 超限行为 |
+| :--- | :--- | :--- |
+| 会话 `.log` 文件 | 单文件 16 MB | **保留完整原文**，超限后停止写入并在末尾追加提示 |
+| 环形缓冲（UI `Log` 面板） | 单条 512 B | 截断并附加 `... [truncated]` |
+| Logcat | 单条约 940 B（避开 liblog ~1 KB 缓冲区静默截断） | 截断并附加 ` ... [logcat truncated; see session .log]` |
+
+因此当你在 Logcat 里看到 `[logcat truncated; see session .log]` 时，**完整内容一定在会话日志文件中**，用 `./splyra logs show -p <pkg>` 或 `logs pull` 取回。
+
+`print()` 的 4096 字节固定缓冲写满时同样在尾部追加 `... [truncated]`。
+
+**内嵌 NUL 字节**：字符串中出现 `\0`（例如从内存里读出的二进制数据）时，三个通道都会转义为字面量 `\0` 再输出，避免日志被 C 字符串语义提前截断。
+
+---
+
+## 6. Sys 模块 (`require("Sys")`)
+
+| 函数 | 说明 | 返回值 |
+| :--- | :--- | :--- |
+| `Sys.os()` | 操作系统名（`"android"` / `"linux"`） | `string` |
+| `Sys.arch()` | Frida 风格架构名（`"arm64"` / `"arm"` / `"x64"` / `"ia32"`） | `string` |
+| `Sys.abi()` | Android ABI 名（`"arm64-v8a"` / `"armeabi-v7a"` / `"x86_64"` / `"x86"`） | `string` |
+| `Sys.pointerSize()` / `Sys.pageSize()` | 指针字节宽度（`8`/`4`）与系统页大小 | `integer` |
+| `Sys.pid()` / `Sys.tid()` / `Sys.uid()` | 当前进程 PID、当前线程 TID、UID | `integer` |
+| `Sys.processName()` | 进程名（优先 `/proc/self/cmdline`，早期启动阶段自动回退到 Xposed `param.processName`） | `string` |
+| `Sys.packageName()` | 主包名（去掉 `:subproc` 后缀） | `string` |
+| `Sys.sdkInt()` | Android SDK API 版本号（宿主机返回 `0`） | `integer` |
+| `Sys.prop(key, [default=""])` | 读取 Android 系统属性（`__system_property_get`） | `string` |
+| `Sys.getenv(name)` | 读取环境变量 | `string \| nil` |
+| `Sys.timeMs()` | 单调递增时钟毫秒数（`CLOCK_MONOTONIC`） | `integer` |
+| `Sys.sleep(ms)` | 当前线程阻塞休眠（会持有当前锁，延时逻辑优先用 `Sys.async`） | 无 |
+| `Sys.async(fn, [delay_ms=0])` | 在独立 Bionic 后台线程延时后加锁执行 `fn()`（也可用 `Sys.setTimeout` 别名） | `boolean` |
+| `Sys.onMain(fn)` | 通过 `Looper.getMainLooper()` 投递到 Android 主线程执行 | `boolean`（失败返回 `false, err`） |
+| `Sys.backtrace([max=16])` | 基于当前线程 FP 链回溯调用栈 | `ResolvedAddr[]` |
+| `Sys.lastError()` | 获取最近一次启动脚本 / `onNativeInit()` 的报错信息 | `string \| nil` |
