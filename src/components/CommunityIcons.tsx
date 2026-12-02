@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/site";
 
 export function QQIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -27,21 +28,20 @@ export function GitHubIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
-type ChannelId = "qq" | "telegram" | "github";
-
 export function CommunityLinks({ popoverAlign = "right" }: { popoverAlign?: "right" | "top-right" }) {
-  const [openChannel, setOpenChannel] = useState<ChannelId | null>(null);
+  const [qqOpen, setQqOpen] = useState(false);
+  const [copiedQQ, setCopiedQQ] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpenChannel(null);
+        setQqOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setOpenChannel(null);
+        setQqOpen(false);
       }
     };
     document.addEventListener("mousedown", onDown);
@@ -52,90 +52,86 @@ export function CommunityLinks({ popoverAlign = "right" }: { popoverAlign?: "rig
     };
   }, []);
 
-  const { qqGroupNumber, qqGroupUrl, telegramUrl, githubUrl } = SITE_CONFIG.community;
+  const { qqGroupNumber, telegramUrl, githubUrl } = SITE_CONFIG.community;
 
-  const channels: {
-    id: ChannelId;
-    label: string;
-    href: string;
-    detail: string;
-    icon: React.ReactNode;
-    hoverColor: string;
-  }[] = [
-    {
-      id: "qq",
-      label: "QQ 交流群",
-      href: qqGroupUrl,
-      detail: qqGroupNumber
-        ? `QQ 交流群号：${qqGroupNumber}`
-        : "QQ 交流群入口已预留，创建后在 src/lib/site.ts 填入群号或加群链接即可生效。",
-      icon: <QQIcon className="w-4 h-4" />,
-      hoverColor: "hover:text-signal-cyan hover:bg-signal-cyan/10",
-    },
-    {
-      id: "telegram",
-      label: "Telegram 群组",
-      href: telegramUrl,
-      detail: "Telegram 群组入口已预留，创建后在 src/lib/site.ts 填入 telegramUrl 即可直达。",
-      icon: <TelegramIcon className="w-4 h-4" />,
-      hoverColor: "hover:text-signal-cyan hover:bg-signal-cyan/10",
-    },
-    {
-      id: "github",
-      label: "GitHub 仓库",
-      href: githubUrl,
-      detail: "GitHub 开源仓库入口已预留，推送代码后在 src/lib/site.ts 填入 githubUrl 即可直达。",
-      icon: <GitHubIcon className="w-4 h-4" />,
-      hoverColor: "hover:text-brand hover:bg-brand/10",
-    },
-  ];
+  const copyQQ = async () => {
+    if (!qqGroupNumber) return;
+    try {
+      await navigator.clipboard.writeText(qqGroupNumber);
+      setCopiedQQ(true);
+      setTimeout(() => setCopiedQQ(false), 1600);
+    } catch {
+      // ignore
+    }
+  };
 
-  const active = channels.find((c) => c.id === openChannel);
+  // Unified M3 orchid hover & active styling across ALL three community icons
+  const iconBtnCls =
+    "p-2 rounded-full text-ink-secondary hover:text-brand hover:bg-brand/12 transition-colors";
 
   return (
     <div ref={wrapRef} className="relative flex items-center gap-1">
-      {channels.map((ch) =>
-        ch.href ? (
-          <a
-            key={ch.id}
-            href={ch.href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={ch.label}
-            title={ch.label}
-            className={`p-2 rounded-lg text-ink-secondary transition-colors ${ch.hoverColor}`}
-          >
-            {ch.icon}
-          </a>
-        ) : (
-          <button
-            key={ch.id}
-            type="button"
-            onClick={() => setOpenChannel((prev) => (prev === ch.id ? null : ch.id))}
-            aria-label={ch.label}
-            title={`${ch.label}（待公开）`}
-            className={`p-2 rounded-lg transition-colors ${
-              openChannel === ch.id
-                ? "text-brand bg-brand/10"
-                : `text-ink-secondary ${ch.hoverColor}`
-            }`}
-          >
-            {ch.icon}
-          </button>
-        )
-      )}
+      <button
+        type="button"
+        onClick={() => setQqOpen((prev) => !prev)}
+        aria-label="QQ 交流群"
+        title={`QQ 交流群 ${qqGroupNumber}`}
+        className={`p-2 rounded-full transition-colors ${
+          qqOpen
+            ? "text-onPrimaryContainer bg-primaryContainer"
+            : "text-ink-secondary hover:text-brand hover:bg-brand/12"
+        }`}
+      >
+        <QQIcon className="w-4 h-4" />
+      </button>
 
-      {active && !active.href && (
+      <a
+        href={telegramUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Telegram 群组"
+        title="Telegram: t.me/splyra"
+        className={iconBtnCls}
+      >
+        <TelegramIcon className="w-4 h-4" />
+      </a>
+
+      <a
+        href={githubUrl}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="GitHub 仓库"
+        title="GitHub: splyra-dev/Splyra"
+        className={iconBtnCls}
+      >
+        <GitHubIcon className="w-4 h-4" />
+      </a>
+
+      {qqOpen && (
         <div
-          className={`absolute right-0 w-64 p-3.5 rounded-2xl bg-surface shadow-2xl border border-borderStrong text-xs z-50 ${
+          className={`absolute right-0 w-64 p-4 rounded-2xl bg-surface shadow-2xl border border-borderStrong text-xs z-50 ${
             popoverAlign === "top-right" ? "bottom-full mb-2" : "top-full mt-2"
           }`}
         >
-          <div className="font-semibold text-ink-primary flex items-center gap-2 mb-1">
-            <span className="text-brand">{active.icon}</span>
-            <span>{active.label}（预留入口）</span>
+          <div className="font-semibold text-ink-primary flex items-center gap-2 mb-2">
+            <span className="text-brand">
+              <QQIcon className="w-4 h-4" />
+            </span>
+            <span>Splyra QQ 交流群</span>
           </div>
-          <p className="text-ink-secondary leading-relaxed">{active.detail}</p>
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-elevated">
+            <span className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
+              {qqGroupNumber}
+            </span>
+            <button
+              type="button"
+              onClick={copyQQ}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand text-onBrand font-mono text-[11px] font-semibold hover:brightness-110 transition-all"
+            >
+              {copiedQQ ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              {copiedQQ ? "已复制" : "复制"}
+            </button>
+          </div>
         </div>
       )}
     </div>

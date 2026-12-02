@@ -91,100 +91,82 @@ export function CoreEnginesSection() {
   const active = ENGINES.find((e) => e.id === activeId) || ENGINES[0];
 
   return (
-    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-24">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-        <div>
-          <div className="text-xs font-mono uppercase tracking-wider text-brand mb-2">
-            Core Capabilities
-          </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
-            四大核心引擎，按需取用
-          </h2>
-        </div>
-        <Link
-          href="/docs/api"
-          className="inline-flex items-center gap-1 text-sm font-mono text-signal-cyan hover:underline shrink-0"
-        >
-          查看全部 API <ArrowUpRight className="w-4 h-4" />
-        </Link>
-      </div>
-
-      {/* Sleek Tabbed Showcase — replaces 9 rigid cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Interactive Capability Selector */}
-        <div className="lg:col-span-5 space-y-2">
-          {ENGINES.map((eng) => {
-            const Icon = eng.icon;
-            const selected = eng.id === activeId;
-            return (
-              <button
-                key={eng.id}
-                type="button"
-                onClick={() => setActiveId(eng.id)}
-                className={`w-full text-left p-4 rounded-2xl transition-all flex items-start gap-3.5 ${
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+      {/* Left: M3 Selector */}
+      <div className="lg:col-span-5 space-y-2">
+        {ENGINES.map((eng) => {
+          const Icon = eng.icon;
+          const selected = eng.id === activeId;
+          return (
+            <button
+              key={eng.id}
+              type="button"
+              onClick={() => setActiveId(eng.id)}
+              className={`w-full text-left p-4 rounded-2xl transition-all flex items-start gap-3.5 ${
+                selected
+                  ? "bg-elevated shadow-sm"
+                  : "hover:bg-elevated/50 opacity-80 hover:opacity-100"
+              }`}
+            >
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                   selected
-                    ? "bg-surface shadow-lg border-l-2 border-l-brand"
-                    : "hover:bg-surface/60 opacity-75 hover:opacity-100"
+                    ? "bg-primaryContainer text-onPrimaryContainer"
+                    : "bg-surface text-ink-muted"
                 }`}
               >
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                    selected ? "bg-brand/15 text-brand" : "bg-elevated text-ink-muted"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-sm sm:text-base text-ink-primary">
+                    {eng.title}
+                  </span>
+                  <code className="text-[11px] font-mono text-ink-muted">{eng.module}</code>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm sm:text-base text-ink-primary">
-                      {eng.title}
-                    </span>
-                    <code className="text-[11px] font-mono text-ink-muted">{eng.module}</code>
-                  </div>
-                  <p className="mt-1 text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                    {eng.summary}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
+                <p className="mt-1 text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                  {eng.summary}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Right: Single Floating Code Canvas */}
+      <div className="lg:col-span-7">
+        <div className="rounded-3xl bg-[#16131D] shadow-xl overflow-hidden">
+          <div className="px-5 py-3 bg-[#1E1A28] border-b border-white/[0.06] flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
+              <span className="w-2 h-2 rounded-full bg-[#F2B8E8]" />
+              <span>{active.title}</span>
+            </div>
+            <Link
+              href={active.href}
+              className="inline-flex items-center gap-1 text-xs font-mono text-[#F2B8E8] hover:underline"
+            >
+              模块文档 <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <pre className="p-5 sm:p-6 text-xs sm:text-[13px] font-mono text-slate-200 overflow-x-auto leading-7 min-h-[245px]">
+            <code>{active.snippet}</code>
+          </pre>
         </div>
 
-        {/* Right: Single Floating Code Canvas */}
-        <div className="lg:col-span-7">
-          <div className="rounded-3xl bg-[#100E18] border border-white/[0.08] shadow-2xl overflow-hidden">
-            <div className="px-5 py-3 bg-[#151320]/90 border-b border-white/[0.06] flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
-                <span className="w-2 h-2 rounded-full bg-[#DF9ED4]" />
-                <span>{active.title}</span>
-              </div>
-              <Link
-                href={active.href}
-                className="inline-flex items-center gap-1 text-xs font-mono text-[#8CD4FF] hover:underline"
-              >
-                模块文档 <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-            <pre className="p-5 sm:p-6 text-xs sm:text-[13px] font-mono text-slate-200 overflow-x-auto leading-7 min-h-[250px]">
-              <code>{active.snippet}</code>
-            </pre>
-          </div>
-
-          {/* Minimal Built-in Modules Row */}
-          <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-mono text-ink-muted mr-1">零依赖内置模块:</span>
-            {BUILTINS.map((b) => (
-              <Link
-                key={b.name}
-                href={b.href}
-                className="px-3 py-1 rounded-full bg-surface hover:bg-elevated text-ink-secondary hover:text-brand transition-colors font-mono"
-              >
-                {b.name}
-              </Link>
-            ))}
-          </div>
+        {/* Minimal Built-in Modules Row */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-mono text-ink-muted mr-1">零依赖内置模块:</span>
+          {BUILTINS.map((b) => (
+            <Link
+              key={b.name}
+              href={b.href}
+              className="px-3 py-1 rounded-full bg-elevated hover:bg-primaryContainer hover:text-onPrimaryContainer text-ink-secondary transition-colors font-mono"
+            >
+              {b.name}
+            </Link>
+          ))}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

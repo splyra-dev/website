@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Copy, Check, Terminal, Cpu, Zap, ShieldAlert } from "lucide-react";
+import { Play, Copy, Check, Terminal, Cpu, Zap, ShieldAlert, RefreshCw } from "lucide-react";
 
 type TabId = "java" | "native" | "dex" | "page";
 
@@ -11,7 +11,7 @@ interface PlaygroundScenario {
   filename: string;
   code: string[];
   highlightLines: number[];
-  logs: { text: string; tone?: "muted" | "green" | "cyan" | "amber" | "err" | "brand" }[];
+  logs: { text: string; tone?: "muted" | "lavender" | "cyan" | "amber" | "err" | "brand" }[];
 }
 
 const SCENARIOS: PlaygroundScenario[] = [
@@ -38,7 +38,7 @@ const SCENARIOS: PlaygroundScenario[] = [
       { text: "[preflight] target=com.demo.app abi=arm64-v8a scope=OK", tone: "muted" },
       { text: "[bundle] code.sly (ZIP_STORED, 1.8 KB) -> Tier 1 RemoteFile", tone: "muted" },
       { text: "[ipc] @splyra_ipc_com.demo.app connected", tone: "brand" },
-      { text: "I/Splyra: onPackageReady -> com.demo.app", tone: "green" },
+      { text: "I/Splyra: onPackageReady -> com.demo.app", tone: "lavender" },
       { text: "I/Splyra: [vip] uid = 10086 -> return true", tone: "amber" },
     ],
   },
@@ -68,7 +68,7 @@ const SCENARIOS: PlaygroundScenario[] = [
     logs: [
       { text: "$ ./splyra -p com.demo.app -s src/native_hook.lua", tone: "cyan" },
       { text: "[zig-engine] inline hook trampoline armed (arm64-v8a)", tone: "muted" },
-      { text: "I/Splyra: onNativeInit() libtarget.so base=0x7b4e200000", tone: "green" },
+      { text: "I/Splyra: onNativeInit() libtarget.so base=0x7b4e200000", tone: "lavender" },
       { text: "I/Splyra: [sig] sha256:9f81c2... -> 1 (retval replaced)", tone: "amber" },
     ],
   },
@@ -97,7 +97,7 @@ const SCENARIOS: PlaygroundScenario[] = [
     logs: [
       { text: "$ ./splyra eval -p com.demo.app -f src/dex_scan.lua", tone: "cyan" },
       { text: "[dex-cache] cold start: scanned dex -> saved vip_v1", tone: "muted" },
-      { text: "[dex-cache] warm start hit! zero libdexkit.so load", tone: "green" },
+      { text: "[dex-cache] warm start hit! zero libdexkit.so load", tone: "lavender" },
       { text: "I/Splyra: [dex] libdexkit loaded? false", tone: "brand" },
       { text: "I/Splyra: hooked Lcom/demo/Pay;->isVip()Z -> true", tone: "amber" },
     ],
@@ -119,14 +119,14 @@ const SCENARIOS: PlaygroundScenario[] = [
       '            Log.i("ui", "god ->", v)',
       "        end)",
       '        Ui.Slider("倍速", spd, 0.5, 5.0, 0.5)',
-      '    end):theme("dark"):accent("#DF9ED4")',
+      '    end):theme("dark"):accent("#F2B8E8")',
       "end",
     ],
     highlightLines: [4, 5, 7, 9, 13],
     logs: [
       { text: "$ ./splyra build ./my-mod --debug-sign --install", tone: "cyan" },
-      { text: "[stub] Splyra-stub-0.2.0.apk (arm64-v8a)", tone: "muted" },
-      { text: "[dexkit] auto: trimmed libdexkit.so (-0.38 MB)", tone: "green" },
+      { text: "[stub] Splyra-stub-0.4.1.apk (arm64-v8a)", tone: "muted" },
+      { text: "[dexkit] auto: trimmed libdexkit.so (-0.38 MB)", tone: "lavender" },
       { text: "[manifest] authority -> com.author.mymod.XposedService", tone: "brand" },
       { text: "[adb] Success: installed my-mod-release.apk (2.84 MB)", tone: "amber" },
     ],
@@ -136,8 +136,8 @@ const SCENARIOS: PlaygroundScenario[] = [
 interface PresetOutput {
   id: string;
   label: string;
-  icon: "doctor" | "eval" | "build" | "watchdog";
-  lines: { text: string; tone?: "muted" | "green" | "cyan" | "amber" | "err" | "brand" }[];
+  icon: "doctor" | "eval" | "update" | "watchdog";
+  lines: { text: string; tone?: "muted" | "lavender" | "cyan" | "amber" | "err" | "brand" }[];
 }
 
 const PRESETS: PresetOutput[] = [
@@ -149,7 +149,7 @@ const PRESETS: PresetOutput[] = [
       { text: "$ ./splyra doctor -p com.demo.app --json", tone: "cyan" },
       {
         text: '{"adb":"ok","lsposed":"API 102","scope":true,"abi":"arm64-v8a","ipc":"@splyra_ipc_com.demo.app","summary":{"ok":7,"warn":0,"fail":0}}',
-        tone: "green",
+        tone: "lavender",
       },
     ],
   },
@@ -161,20 +161,19 @@ const PRESETS: PresetOutput[] = [
       { text: '$ ./splyra eval --json -p com.demo.app "return Sys.abi(), Sys.pid()"', tone: "cyan" },
       {
         text: '{"ok":true,"pkg":"com.demo.app","output":"arm64-v8a\\t18492","elapsedMs":4}',
-        tone: "green",
+        tone: "lavender",
       },
     ],
   },
   {
-    id: "build",
-    label: "build --debug-sign",
-    icon: "build",
+    id: "update",
+    label: "update --app",
+    icon: "update",
     lines: [
-      { text: "$ ./splyra build ./my-mod --id com.demo.mod --debug-sign", tone: "cyan" },
-      { text: "[stub] ~/.splyra/stub/Splyra-stub-0.2.0.apk", tone: "muted" },
-      { text: "[dexkit] auto: no Dex ref -> trimmed libdexkit.so (-0.38 MB)", tone: "green" },
-      { text: "[xposed] META-INF/xposed/scope.list & com.demo.mod.XposedService", tone: "brand" },
-      { text: "[sign] dist/my-mod-release.apk (2.84 MB, 16KB aligned)", tone: "amber" },
+      { text: "$ ./splyra update --app --stub", tone: "cyan" },
+      { text: "[github] latest release v0.4.1 | CLI 1.2.0", tone: "muted" },
+      { text: "[sha256] verified SHA256SUMS.txt -> ~/.splyra/stub/Splyra-stub-0.4.1.apk", tone: "brand" },
+      { text: "[adb] installed Splyra-0.4.1.apk cleanly", tone: "amber" },
     ],
   },
   {
@@ -185,7 +184,7 @@ const PRESETS: PresetOutput[] = [
       { text: '$ ./splyra eval -p com.demo.app "while true do end"', tone: "cyan" },
       { text: "[watchdog] JIT paused; instruction counter armed (limit: 200M)", tone: "muted" },
       { text: "eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)", tone: "err" },
-      { text: "[watchdog] JIT & hooks restored cleanly.", tone: "green" },
+      { text: "[watchdog] JIT & hooks restored cleanly.", tone: "lavender" },
     ],
   },
 ];
@@ -214,7 +213,7 @@ function highlightLuaLine(line: string): React.ReactNode {
     } else if (/^(local|function|end|return|if|then|else|for|in|do|true|false|nil|and|or|not)$/.test(tok)) {
       cls = "text-sky-300";
     } else if (/^(require|Java|Native|Dex|Ui|Log|Sys|Il2Cpp|Bundle|onPackageReady|onNativeInit|onPageCreate)$/.test(tok)) {
-      cls = "text-[#DF9ED4]";
+      cls = "text-[#F2B8E8]";
     } else if (/^\d/.test(tok)) {
       cls = "text-[#C4B5FD]";
     }
@@ -322,9 +321,9 @@ export function HeroPlayground() {
   const displayLines = customOutput ? customOutput.lines : scenario.logs;
 
   return (
-    <div className="rounded-3xl border border-white/[0.08] bg-[#100E18] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.65)] overflow-hidden">
+    <div className="rounded-3xl bg-[#16131D] overflow-hidden shadow-xl">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#151320]/90 border-b border-white/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#1E1A28] border-b border-white/[0.06]">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {SCENARIOS.map((s) => {
             const selected = s.id === activeTab;
@@ -335,8 +334,8 @@ export function HeroPlayground() {
                 onClick={() => setActiveTab(s.id)}
                 className={`px-3 py-1 rounded-full text-xs font-mono whitespace-nowrap transition-colors ${
                   selected
-                    ? "bg-[#DF9ED4]/18 text-[#DF9ED4]"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]"
+                    ? "bg-[#5B2B54] text-[#FFD8F5] font-semibold"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
                 }`}
               >
                 {s.label}
@@ -349,15 +348,15 @@ export function HeroPlayground() {
           <button
             type="button"
             onClick={handleCopyCode}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono text-slate-300 bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono text-slate-300 bg-white/[0.06] hover:bg-white/[0.11] transition-colors"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#DF9ED4]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#F2B8E8]" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? "已复制" : "复制"}
           </button>
           <button
             type="button"
             onClick={() => playLines(scenario.logs, scenario.highlightLines)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-mono font-semibold bg-[#DF9ED4] text-[#140E1A] hover:brightness-110 transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-mono font-semibold bg-[#F2B8E8] text-[#40143B] hover:brightness-110 transition-all"
           >
             <Play className="w-3 h-3 fill-current" />
             {isPlaying ? "运行中..." : "运行"}
@@ -381,7 +380,7 @@ export function HeroPlayground() {
                 <div
                   key={lineNum}
                   className={`flex items-start px-2 rounded-lg transition-colors ${
-                    isHighlighted ? "bg-[#DF9ED4]/10" : ""
+                    isHighlighted ? "bg-[#F2B8E8]/10" : ""
                   }`}
                 >
                   <span className="w-6 shrink-0 select-none text-right pr-3 text-slate-600 tabular-nums">
@@ -395,17 +394,17 @@ export function HeroPlayground() {
         </div>
 
         {/* Right CLI / REPL Simulated Terminal */}
-        <div className="lg:col-span-6 flex flex-col justify-between bg-[#0B0A11]">
+        <div className="lg:col-span-6 flex flex-col justify-between bg-[#110F17]">
           <div>
             <div className="px-5 py-2 flex items-center justify-between text-[11px] font-mono text-slate-500">
               <span className="inline-flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-[#DF9ED4]" />
+                <Terminal className="w-3.5 h-3.5 text-[#F2B8E8]" />
                 @splyra_ipc_com.demo.app
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#DF9ED4]/90">
+              <span className="inline-flex items-center gap-1.5 text-[#F2B8E8]/90">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isPlaying ? "bg-amber-300 animate-pulse" : "bg-[#DF9ED4]"
+                    isPlaying ? "bg-amber-300 animate-pulse" : "bg-[#F2B8E8]"
                   }`}
                 />
                 {isPlaying ? "STREAMING" : "READY"}
@@ -417,10 +416,10 @@ export function HeroPlayground() {
                 const color =
                   entry.tone === "cyan"
                     ? "text-sky-300 font-semibold"
-                    : entry.tone === "green"
+                    : entry.tone === "lavender"
                     ? "text-[#C4B5FD]"
                     : entry.tone === "brand"
-                    ? "text-[#DF9ED4]"
+                    ? "text-[#F2B8E8]"
                     : entry.tone === "amber"
                     ? "text-amber-200"
                     : entry.tone === "err"
@@ -433,13 +432,13 @@ export function HeroPlayground() {
                 );
               })}
               {isPlaying && (
-                <div className="inline-block w-2 h-4 bg-[#DF9ED4] animate-pulse align-middle" />
+                <div className="inline-block w-2 h-4 bg-[#F2B8E8] animate-pulse align-middle" />
               )}
             </div>
           </div>
 
           {/* Preset Quick Commands */}
-          <div className="px-4 py-3 border-t border-white/[0.06] bg-[#12101B]/60 flex flex-wrap items-center gap-1.5">
+          <div className="px-4 py-3 border-t border-white/[0.06] bg-[#181521] flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-mono text-slate-500 mr-1">指令:</span>
             {PRESETS.map((preset) => {
               const active = customOutput?.id === preset.id;
@@ -450,14 +449,14 @@ export function HeroPlayground() {
                   onClick={() => handlePresetClick(preset)}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono transition-colors ${
                     active
-                      ? "bg-[#8CD4FF]/18 text-[#8CD4FF]"
-                      : "bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white"
+                      ? "bg-[#5B2B54] text-[#FFD8F5]"
+                      : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1] hover:text-white"
                   }`}
                 >
                   {preset.icon === "watchdog" && <ShieldAlert className="w-3 h-3 text-rose-400" />}
                   {preset.icon === "doctor" && <Cpu className="w-3 h-3 text-[#C4B5FD]" />}
                   {preset.icon === "eval" && <Zap className="w-3 h-3 text-sky-300" />}
-                  {preset.icon === "build" && <Terminal className="w-3 h-3 text-[#DF9ED4]" />}
+                  {preset.icon === "update" && <RefreshCw className="w-3 h-3 text-[#F2B8E8]" />}
                   {preset.label}
                 </button>
               );

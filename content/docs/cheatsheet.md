@@ -12,6 +12,10 @@ badge: "Cheatsheet"
 ```bash
 ./splyra doctor [-p <pkg>]                      # 环境自检：adb/luajit/设备/su/模块/LSPosed/作用域
 ./splyra --version                              # CLI 版本（与 APK 版本相互独立）
+./splyra update                                 # 检查 GitHub 各通道最新版本（--apply 更新 CLI / --stub 更新 Stub）
+./splyra update --app                           # ADB 直连更新手机端 Splyra App（SHA-256 校验，--force 可降级/重装）
+./splyra uninstall --dry-run                    # 预览清理 ~/.splyra 缓存（--cache-only / --keep-keystore / -y）
+./splyra compile a.lua -o a.luac                # 离线编译 LuaJIT 字节码（不连接设备）
 ./splyra info                                   # 框架/作用域/已附加进程
 ./splyra -p <pkg> -s a.lua                      # 推 + 重启 + 跟日志
 ./splyra -p <pkg> -s a.lua --no-log             # 推 + 重启，自己抓日志（推荐）
@@ -32,7 +36,9 @@ badge: "Cheatsheet"
 ./splyra logs show -p <pkg> -n 100              # 会话日志末尾 100 行（完整原文）
 ./splyra logs pull -p <pkg> --all               # 拉取全部会话日志
 ./splyra logs clean -p <pkg> --keep 3           # 仅保留最近 3 份
-./splyra scripts                                # 查看 RemoteFile 托管脚本
+./splyra scripts                                # 查看 RemoteFile + Android/media 持久化脚本
+./splyra scripts pause -p <pkg> / resume -p <pkg> # 软暂停/恢复自动注入
+./splyra scripts rm -p <pkg> / clear --all      # 清理指定包或全部持久化脚本
 ./splyra log -t Splyra,MyTag                    # 跟踪多 tag
 ```
 
@@ -388,3 +394,5 @@ function onPackageReady(param)
     if not ok then Log.e(TAG, "异常:", err) end
 end
 ```
+
+> **Windows**：仓库根的 `splyra.bat` 会自动探测 `py -3` / `python` / `python3`，CMD / PowerShell 里把上面的 `./splyra` 换成 `.\splyra` 即可；也可从 GitHub Releases 下载免 Python 的 `splyra-windows-x64.exe`。参数与行为完全一致，输出统一按 UTF-8 解码。

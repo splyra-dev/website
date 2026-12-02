@@ -1,20 +1,16 @@
 import React from "react";
 import { HeroSection } from "@/components/home/HeroSection";
-import { SignalStrip } from "@/components/home/SignalStrip";
-import { CoreEnginesSection } from "@/components/home/CoreEnginesSection";
-import { UiPreviewSection } from "@/components/home/UiPreviewSection";
-import { BuildPipelineSection } from "@/components/home/BuildPipelineSection";
-import { ComparisonSection } from "@/components/home/ComparisonSection";
+import { ValueHighlights } from "@/components/home/ValueHighlights";
+import { InteractiveLabSection } from "@/components/home/InteractiveLabSection";
+import { CommunityDownloadSection } from "@/components/home/CommunityDownloadSection";
 
 export default function HomePage() {
   return (
     <main className="flex-1">
       <HeroSection />
-      <SignalStrip />
-      <CoreEnginesSection />
-      <UiPreviewSection />
-      <BuildPipelineSection />
-      <ComparisonSection />
+      <ValueHighlights />
+      <InteractiveLabSection />
+      <CommunityDownloadSection />
     </main>
   );
 }

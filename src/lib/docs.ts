@@ -109,7 +109,9 @@ export async function getDocBySlug(slug: string[]): Promise<ParsedDoc | null> {
 
   const raw = fs.readFileSync(filePath, "utf8");
   const { data, content } = matter(raw);
-  const normalized = normalizeCodeFences(content);
+  // Strip leading Markdown H1 because the page header already renders doc.title as <h1>
+  const contentWithoutH1 = content.replace(/^\s*#\s+[^\r\n]+\r?\n*/, "");
+  const normalized = normalizeCodeFences(contentWithoutH1);
   const headings = extractHeadings(normalized);
 
   const file = await unified()

@@ -14,7 +14,7 @@ export function DocsSidebar() {
     <nav className="space-y-6" aria-label="文档目录">
       {DOCS_NAV.map((group) => (
         <div key={group.title}>
-          <h3 className="px-2.5 mb-2 text-[11px] font-mono uppercase tracking-wider text-ink-muted">
+          <h3 className="px-3 mb-2 text-[11px] font-mono uppercase tracking-wider text-ink-muted">
             {group.title}
           </h3>
           <ul className="space-y-0.5">
@@ -25,18 +25,18 @@ export function DocsSidebar() {
                   <Link
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-sm transition-colors ${
+                    className={`group flex items-center justify-between gap-2 px-3 py-2 rounded-full text-sm transition-colors ${
                       active
-                        ? "bg-brand/12 text-brand font-semibold border border-brand/25"
-                        : "text-ink-secondary hover:text-ink-primary hover:bg-elevated border border-transparent"
+                        ? "bg-primaryContainer text-onPrimaryContainer font-semibold"
+                        : "text-ink-secondary hover:text-ink-primary hover:bg-surface"
                     }`}
                   >
                     <span className="truncate">{item.title}</span>
                     {item.badge && (
                       <span
-                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full shrink-0 ${
                           active
-                            ? "bg-brand/20 text-brand"
+                            ? "bg-brand/20 text-onPrimaryContainer"
                             : "bg-elevated text-ink-muted group-hover:text-ink-secondary"
                         }`}
                       >
@@ -60,7 +60,7 @@ export function DocsSidebar() {
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-borderSubtle bg-surface text-sm font-medium text-ink-primary"
+          className="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-surface text-sm font-medium text-ink-primary"
         >
           <span className="inline-flex items-center gap-2">
             <PanelLeft className="w-4 h-4 text-brand" />
@@ -73,7 +73,7 @@ export function DocsSidebar() {
           />
         </button>
         {mobileOpen && (
-          <div className="mt-2 p-4 rounded-xl border border-borderSubtle bg-surface">
+          <div className="mt-2 p-4 rounded-2xl bg-surface">
             {navContent}
           </div>
         )}
@@ -82,10 +82,10 @@ export function DocsSidebar() {
       {/* Desktop sticky sidebar */}
       <aside className="hidden lg:block w-64 shrink-0">
         <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2">
-          <div className="flex items-center gap-2 px-2.5 pb-4 mb-4 border-b border-borderSubtle">
+          <div className="flex items-center gap-2 px-3 pb-4 mb-4 border-b border-borderSubtle">
             <BookOpen className="w-4 h-4 text-brand" />
             <span className="text-xs font-mono font-semibold text-ink-primary">
-              Splyra Docs v1.0
+              Splyra Docs
             </span>
           </div>
           {navContent}

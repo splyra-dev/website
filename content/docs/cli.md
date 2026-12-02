@@ -1,34 +1,57 @@
 ---
 title: "splyra CLI 命令行参考"
-description: "全面覆盖 splyra 全部子命令、三档脚本投递通道、ABI 自动字节码编译、--json 结构化输出、会话日志管理与 2 亿指令看门狗。"
+description: "全面覆盖 splyra 17 个子命令、Windows 支持、三档脚本投递通道、ABI 自动字节码编译、一键更新与 2 亿指令看门狗。"
 badge: "CLI Reference"
 ---
 
-# `splyra` 命令行工具参考
+`splyra` CLI（当前版本 `1.2.0`）与设备端模块 APK **各自独立发版**，没有强制的版本对应要求。统一返回退出码约定：**`0` 表示成功，`1` 表示失败**（`--json` 与普通终端模式一致）。
 
-`splyra` CLI 与宿主模块 APK **各自独立发版**，没有强制的版本对应要求。统一返回退出码约定：**`0` 表示成功，`1` 表示失败**（`--json` 与普通终端模式一致）。
+> **Windows 支持**：仓库根目录的 `splyra.bat` 会自动探测 `py -3` → `python` → `python3`，PowerShell / CMD 里直接用 `.\splyra ...` 即可；[GitHub Releases](https://github.com/splyra-dev/Splyra/releases) 另提供免 Python 的独立可执行文件 `splyra-windows-x64.exe`。两者与 Unix `./splyra` 接受完全相同的参数，内部统一按 UTF-8 解码子进程输出。
 
 ---
 
-## 高频子命令总览
+## 全部 17 个子命令总览
 
 | 命令 | 说明 |
 | :--- | :--- |
-| `./splyra doctor [-p <pkg>]` | 环境自检：宿主机 `adb`/`luajit`、设备连接、`su`、模块安装、LSPosed 激活、作用域；带 `-p` 时额外校验目标 ABI、IPC 套接字与已部署脚本 |
-| `./splyra --version` | 打印 CLI 版本号（与模块 APK 版本独立） |
-| `./splyra info` | 查看模块版本、作用域及运行中的目标进程 |
-| `./splyra init <dir> [--template basic\|ui\|dex\|il2cpp] [-p <pkg>]` | 生成标准化 Splyra 项目骨架（含 `splyra.json`、`.luarc.json` 与 LuaLS 类型补全） |
-| `./splyra -p <pkg> -s <file.lua>` | 推送脚本、强停并重启目标应用，同时跟踪日志（加 `--no-log` 不阻塞跟日志） |
-| `./splyra -p <pkg> -s <file.lua> -b` | 使用宿主机 LuaJIT 预编译为 `.luac` 后推送（自动匹配目标 ABI 位宽；可用 `--arch 32\|64` 显式指定） |
-| `./splyra -p <pkg> -s <file.lua> -r` | 触发 LibXposed API 102 **模块热重载**（不杀 App）。**仅在更新了 Splyra 模块 APK 后用于让新模块代码生效，不会重跑 Lua 脚本**；热跑新 Lua 请用 `eval -f` |
-| `./splyra -P <dir> [-b]` | 将项目目录打包为 `.sly`（ZIP STORE 动静分离）推送运行，支持多文件 `require` 与 `Bundle` |
+| `./splyra init <dir> [--template basic\|ui\|dex\|il2cpp] [-p <pkg>]` | 创建标准化 Splyra 项目目录（含 `splyra.json`、`.luarc.json` 与 LuaLS 类型补全） |
+| `./splyra compile <src> [-o <dst>] [--arch 32\|64]` | 离线用宿主机 LuaJIT 把 `.lua` 编译为 `.luac` 字节码（无需连接设备） |
 | `./splyra build <dir>` | 将项目秒级打包为**独立可安装的 Xposed 模块 APK**（自动裁剪 DexKit、16KB 对齐并签名）；加 `--sly` 仅导出单文件 `.sly` |
-| `./splyra repl -p <pkg>` | 通过抽象域 Unix 套接字 `@splyra_ipc_<processName>` 连接交互式 LuaJIT REPL（支持 `-l <file.lua>` 推脚本重启后进入，或 `--no-log`） |
-| `./splyra eval -p <pkg> "<expr>"` | 向运行中目标进程注入 Lua 表达式求值（支持 `-f <file.lua>`、`--timeout 30`、`--json`） |
+| `./splyra run` / `-p <pkg> -s <file.lua>` | 推送脚本、强停并重启目标应用，同时跟踪日志（加 `--no-log` 不阻塞跟日志；`-P <dir>` 打包 `.sly` 项目运行；`-b` 编译 `.luac`） |
+| `./splyra info` | 查看模块版本、作用域及运行中的目标进程 |
+| `./splyra reload [pkg]` / `-r` | 触发 LibXposed API 102 **模块热重载**（不杀 App）。**仅在更新了 Splyra 模块 APK 后用于让新模块代码生效，不会重跑 Lua 脚本**；热跑新 Lua 请用 `eval -f` |
 | `./splyra scope list` / `scope add <pkg>` | 查看或申请将包名加入 LSPosed 模块作用域 |
-| `./splyra log [-c] [-t Splyra,MyTag]` | 清空缓冲区并跟踪指定 Tag 的 Logcat 输出 |
-| `./splyra logs list/show/pull/clean -p <pkg>` | 会话持久化日志管理：列表 / 查看末尾行 / 拉取全部 / 按保留份数清理 |
-| `./splyra scripts` | 查看 LSPosed `RemoteFile` 托管脚本，支持 `rm` 与 `clear` |
+| `./splyra push` | 推送本地脚本或 `.sly` 项目到手机端（默认优先 `RemoteFile`），不自动重启目标 |
+| `./splyra scripts [list\|pause\|resume\|rm\|clear]` | 统一管理 `RemoteFile` 与 `Android/media` 持久化脚本（支持 `--media`、`--all`、`--json` 及软暂停/恢复） |
+| `./splyra log [-c] [-t Splyra,MyTag]` | 清空缓冲区并实时监听指定 Tag 的 Logcat 输出 |
+| `./splyra logs list/show/pull/clean -p <pkg>` | 会话持久化日志管理：列出 / 查看末尾原文 / 拉取全部 / 按保留份数清理 |
+| `./splyra doctor [-p <pkg>]` | 环境自检：宿主机 `adb`/`luajit`、设备连接、`su`、模块安装、LSPosed 激活、作用域；带 `-p` 时额外校验目标 ABI、IPC 套接字与已部署脚本 |
+| `./splyra update [--check] [--apply] [--stub] [--app] [--json]` | 检查 GitHub Releases 各通道最新版本；`--apply` 原地更新 CLI、`--stub` 下载最新 Stub 壳、`--app` 通过 ADB 更新手机端 App |
+| `./splyra check-update` | `update` 的别名，仅做版本检查 |
+| `./splyra uninstall [--dry-run] [--cache-only] [--keep-keystore] [-y] [--json]` | 清理 `~/.splyra/` 缓存与本机独立 CLI；默认保留签名文件，在 Git 仓库内默认不删除源码 |
+| `./splyra eval -p <pkg> "<expr>"` | 向运行中目标进程注入 Lua 表达式求值（支持 `-f <file.lua>`、`--timeout 30`、`--json`） |
+| `./splyra repl -p <pkg>` | 通过抽象域 Unix 套接字 `@splyra_ipc_<processName>` 连接交互式 LuaJIT REPL（支持 `-l <file.lua>` 或 `--no-log`） |
+
+全局参数：`--version` 打印 CLI 版本号；`-e <expr>` 可直接在顶层求值；`--force` 跳过作用域/ABI 冲突校验。
+
+---
+
+## 版本检查、自动更新与卸载 (`update` / `uninstall`)
+
+```bash
+# 仅检查 CLI、Stub 与已连接手机端 App 版本对比（离线静默降级，不修改文件）
+./splyra update
+
+# 校验 SHA256SUMS.txt 后原地更新独立 CLI、更新 Stub 缓存并 ADB 更新手机端 App
+./splyra update --apply --stub --app
+
+# 预览清理本机 ~/.splyra 缓存与独立 CLI（默认保留 keystore.properties 与 *.jks）
+./splyra uninstall --dry-run
+./splyra uninstall --cache-only --keep-keystore -y
+```
+
+- **`update` 安全守卫**：所有下载均先用 Release 中的 `SHA256SUMS.txt` 校验后再落盘；在 Git 仓库内执行 `--apply` 默认拒绝覆盖源码（除非显式 `--force`）；`--app` 遇到签名不一致时会给出明确提示，可加 `--force` 强制重装/降级。
+- **`uninstall` 安全守卫**：`--dry-run` 仅预览清理条目与释放体积；`--cache-only` 仅清理缓存并保留 CLI；在 Git 仓库内默认保护源码不被误删。
 
 ---
 
@@ -56,17 +79,17 @@ badge: "CLI Reference"
 
 ---
 
-## 三档脚本投递通道
+## 三档脚本投递通道与软暂停
 
 `-s`、`push` 与 `-P` 共用三档投递优先级。当高优先级通道写入成功后，CLI 会自动清理低优先级位置残留的旧脚本，避免重启后误加载过期代码：
 
 | 优先级 | 通道 | 触发方式 | 落地位置与说明 |
 | :--- | :--- | :--- | :--- |
 | **Tier 1** | `RemoteFile` | 默认首选 | 通过 LSPosed `PROP_CAP_REMOTE` 托管流式直写（无真实文件路径，`./splyra info` 可查看支持状态） |
-| **Tier 2** | `Android/media` | Tier 1 不可用时自动回退，或显式 `--media` | `/sdcard/Android/media/<pkg>/.splyra/`（自动写入 `.nomedia`）。依赖 `adb shell` 对目标目录有写权限且目标进程可读（注意：模块内 SAF 授权状态不用于 CLI 投递） |
+| **Tier 2** | `Android/media` | Tier 1 不可用时自动回退，或显式 `--media` | `/sdcard/Android/media/<pkg>/.splyra/`（自动写入 `.nomedia`）。依赖 `adb shell` 对目标目录有写权限且目标进程可读 |
 | **Tier 3** | `/data/local/tmp` | Tier 1/2 失败，或显式 `--tmp` / `--dest` | `/data/local/tmp/splyra_<pkg>.lua` 等兜底路径 |
 
-> `--media` 与 `--tmp` 互斥，且 `--media` 必须配合 `-p` 使用。
+> **持久化软暂停 (`scripts pause / resume`)**：`push` / `-P` 推入 `RemoteFile` 或 `Android/media` 的脚本会在目标冷启动时自动加载。使用 `./splyra scripts pause -p <pkg>` 可暂停自动注入同时保留缓存文件（与手机 App「项目 → 已部署」页面开关实时同步），需要恢复时运行 `./splyra scripts resume -p <pkg>` 或重新推送即可。
 
 ---
 
@@ -91,14 +114,7 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 ## `--json` 结构化输出（面向 CI 与 AI Agent）
 
-以下命令支持 `--json` 标志：
-
-- `./splyra doctor --json`
-- `./splyra info --json`
-- `./splyra eval --json -p <pkg> "return ..."`
-- `./splyra logs list --json` / `show` / `pull` / `clean`
-
-开启 `--json` 后，CLI 保证向 **stdout 输出严格单行合法 JSON**，诊断与进度信息自动分流至 **stderr**，退出码仍严格遵循 `0` / `1`：
+`eval --json`、`info --json`、`doctor --json`、`logs list|show|pull|clean --json`、`scripts --json`、`update --json`、`uninstall --json` 统一向 **stdout 输出严格单行合法 JSON**，诊断与进度信息自动分流至 **stderr**，退出码严格遵循 `0` / `1`：
 
 ```bash
 ./splyra doctor --json | jq '.summary'
@@ -116,15 +132,8 @@ Splyra 在目标进程获取到 `Application` 后，会通过直接 Linux 系统
 当 Logcat 因单条超过 ~940 B 被截断并出现 `... [logcat truncated; see session .log]` 时，使用以下命令取回完整原文：
 
 ```bash
-# 列出历史会话日志
 ./splyra logs list -p com.demo.app
-
-# 打印最新会话日志末尾 100 行（完整不截断）
 ./splyra logs show -p com.demo.app -n 100
-
-# 拉取全部会话日志到本地
 ./splyra logs pull -p com.demo.app --all
-
-# 仅保留最近 3 份，清理旧日志
 ./splyra logs clean -p com.demo.app --keep 3
 ```

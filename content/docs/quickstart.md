@@ -1,65 +1,56 @@
 ---
 title: "快速开始（5 分钟跑通第一个 Hook）"
-description: "从环境自检 splyra doctor 到安装激活模块、编写首个 onPackageReady Hook，再到用 eval / repl 热调试的完整 5 分钟上手流程。"
+description: "从下载安装、环境自检 splyra doctor 到配置作用域、编写首个 onPackageReady Hook，再到用 eval / repl 热调试的完整 5 分钟上手流程。"
 badge: "Tutorial · 01"
 ---
 
-# 快速开始（5 分钟跑通第一个 Hook）
-
-Splyra 将 **Zig + LuaJIT** 的原生性能与 **LibXposed API 102** 的现代 Hook 模型结合在一起：写一份 Lua 脚本即可秒级热注入调试，也能随时一键打包为独立的 Xposed 模块 APK。
+Splyra 将 **Zig + LuaJIT** 的原生性能与 **LibXposed API 102** 的现代 Hook 模型结合在一起：同一套 Lua 脚本既能用于交互式热调试，也能直接在电脑或手机端打包为独立可安装的 Xposed 模块 APK。
 
 本教程带你在 5 分钟内跑通完整闭环：
 
-1. 环境自检（`splyra doctor`）
-2. 安装模块与配置 LSPosed 作用域
+1. 下载安装 Splyra App 与 CLI
+2. 环境自检（`splyra doctor`）与配置作用域
 3. 编写并推送第一个 `onPackageReady` Hook
-4. 使用 `eval` / `repl` 热调试（不重启 App 执行新代码）
+4. 使用 `eval` / `repl` 热调试与软暂停管理
 
 ---
 
-## 第一步：环境自检 (`splyra doctor`)
+## 第一步：下载与安装
 
-确保 Android 设备已开启 USB 调试并接入 `adb`，且设备已激活 LSPosed（支持 LibXposed API 101/102）：
+前往 [GitHub Releases](https://github.com/splyra-dev/Splyra/releases) 获取对应平台的发行产物：
+
+- **手机端**：下载并安装 `Splyra-*.apk`，在 LSPosed 中启用模块并勾选需要调试的目标应用。
+- **电脑端 CLI**：
+  - Linux / macOS：使用仓库根目录单文件 Python CLI `./splyra`（零第三方 pip 依赖）
+  - Windows：直接使用 `.\splyra`（通过 `splyra.bat` 自动探测 Python 3），或直接下载免 Python 的 **`splyra-windows-x64.exe`**
+
+日后需要升级时，一条命令即可检查并更新全部通道（均通过 `SHA256SUMS.txt` 校验）：
 
 ```bash
-./splyra doctor
+# 检查最新版本（CLI / Stub / 手机 App）
+./splyra update
+
+# 一键更新手机端 App（需连接 ADB）与本地 Stub 缓存
+./splyra update --app --stub
 ```
 
-如果要针对特定目标包（例如 `com.demo.app`）检查目标 ABI、IPC 套接字与已部署脚本，加上 `-p`：
+---
+
+## 第二步：环境自检 (`splyra doctor`) 与作用域
+
+确保 Android 设备已开启 USB 调试并接入 `adb`，运行自检确认 `adb`、`luajit`、`su`、LSPosed 激活状态与作用域：
 
 ```bash
 ./splyra doctor -p com.demo.app
 ```
 
-> **提示**：`-p` 支持动态模糊匹配（按「精确 → 末段精确 → 后缀 → 子串」在作用域与已安装列表中查找），例如 `-p notes` 会命中 `com.miui.notes`。如同时匹配多个候选，CLI 会列出清单并报错，此时改写完整包名即可。
+> **提示**：`-p` 支持按「精确 → 末段精确 → 后缀 → 子串」动态匹配包名，例如 `-p notes` 会自动命中 `com.miui.notes`。如同时匹配多个候选，CLI 会列出清单并报错，此时改写完整包名即可。
 
-结构化输出模式（适合 CI 或 AI 辅助排错）：
-
-```bash
-./splyra doctor --json | jq '.summary'
-# {"ok": 7, "warn": 0, "fail": 0}
-```
-
----
-
-## 第二步：检查状态与加入作用域
-
-查看当前 Splyra 模块状态、已配置作用域与已附加的运行进程：
-
-```bash
-./splyra info
-```
-
-将目标应用包名加入 LSPosed 模块作用域：
+将目标应用包名加入 LSPosed 作用域并查看当前状态：
 
 ```bash
 ./splyra scope add com.demo.app
-```
-
-确认作用域列表中已包含目标应用：
-
-```bash
-./splyra scope list
+./splyra info
 ```
 
 > **安全预检机制**：使用 `-s` 或 `push` 推送脚本时，CLI 会在执行 `am force-stop` **之前**先校验「目标是否已安装」与「是否在 LSPosed 作用域内」。未通过时直接中止并返回退出码 `1`，防止误杀进程或残留脚本。
@@ -102,7 +93,7 @@ end
    - `Activity.onResume:hook(...)`、`chain:proceed()`、`cls:findMethod(...)` 等 Splyra 元能力都用 `:`
 2. **注意下标约定**：在 Java Hook 的 `chain.args[1]` 中采用 Lua 标准的 **1 起始下标**；而在 `Native.attach` 寄存器参数 `args[0]` 与 Java 数组 `arr[0]` 中采用 **0 起始下标**。
 
-推送脚本并重启目标应用（推荐配合 `--no-log` 自己过滤日志，或直接跟日志）：
+推送脚本并重启目标应用（Windows 下将 `./splyra` 替换为 `.\splyra` 即可）：
 
 ```bash
 # 方式 A：推送 + 重启 + 自动跟日志
@@ -118,9 +109,9 @@ adb logcat -s Splyra
 
 ---
 
-## 第四步：不重启 App 热调试 (`eval` 与 `repl`)
+## 第四步：不重启 App 热调试与软暂停
 
-修改逻辑时，无需每次都强杀重启 App。Splyra 在每个已附加的宿主进程内启动了按进程名隔离的**抽象域 Unix 套接字** `@splyra_ipc_<processName>`（**彻底不监听 TCP `27042` 端口**，有效避开反 Frida 端口扫描）：
+修改逻辑时，无需每次强杀重启 App。Splyra 在每个已附加的宿主进程内启动了按进程名隔离的**抽象域 Unix 套接字** `@splyra_ipc_<processName>`（**彻底不监听 TCP `27042` 端口**，有效避开反 Frida 端口扫描）：
 
 ### 单次表达式或文件求值 (`eval`)
 
@@ -143,12 +134,16 @@ adb logcat -s Splyra
 ./splyra repl -p com.demo.app
 ```
 
-进入 REPL 后可以使用内置指令：
+进入 REPL 后可以使用内置指令：`.file <path>`、`.log [n]`、`.reload [pkg]`、`.help`、`.exit`。
 
-- `.file <path>`：加载并执行本地 Lua 文件
-- `.log [n]`：查看最近 `n` 条会话日志
-- `.reload [pkg]`：触发模块热重载
-- `.help` / `.exit`：帮助与退出
+### 临时暂停与恢复持久化注入 (`scripts`)
+
+推送进 `RemoteFile` 或 `Android/media` 的脚本会在目标应用冷启动时自动加载。如果想临时关闭某应用的注入又保留已推送脚本与资源缓存，可以执行软暂停（在手机 App「项目 → 已部署」页面也有同步开关）：
+
+```bash
+./splyra scripts pause -p com.demo.app
+./splyra scripts resume -p com.demo.app
+```
 
 ---
 
@@ -156,5 +151,5 @@ adb logcat -s Splyra
 
 - [多文件工程与资源加载](/docs/tutorials/project-and-bundle) — 使用 `splyra init`、`require()` 与 `Bundle.loadDex/loadSo`
 - [打造图形界面（悬浮球 & 设置页）](/docs/tutorials/ui-and-settings) — 零权限 `Ui.Overlay` 与独立模块 `Ui.Page`
-- [打包发布独立 Xposed 模块 APK](/docs/tutorials/build-apk) — 一条 `splyra build` 无需 Gradle 生成独立模块
+- [打包发布独立 Xposed 模块 APK](/docs/tutorials/build-apk) — 电脑 CLI `splyra build` 与手机 App 内直出独立模块
 - [Splyra API 一页速查表](/docs/cheatsheet) — 常驻参考索引

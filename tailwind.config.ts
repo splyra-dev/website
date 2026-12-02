@@ -18,6 +18,9 @@ const config: Config = {
         borderSubtle: "var(--border-subtle)",
         borderStrong: "var(--border-strong)",
         brand: "rgb(var(--accent-primary) / <alpha-value>)",
+        onBrand: "rgb(var(--on-primary) / <alpha-value>)",
+        primaryContainer: "rgb(var(--primary-container) / <alpha-value>)",
+        onPrimaryContainer: "rgb(var(--on-primary-container) / <alpha-value>)",
         ink: {
           primary: "rgb(var(--text-primary) / <alpha-value>)",
           secondary: "rgb(var(--text-secondary) / <alpha-value>)",
