@@ -4,8 +4,8 @@ import { Zap, PackageCheck, Layers } from "lucide-react";
 const CARDS = [
   {
     icon: Zap,
-    title: "毫秒热调试，不重启 App",
-    desc: "通过抽象域 Unix 套接字 @splyra_ipc_* 执行 eval / repl（彻底不占 27042 端口），内置 2 亿指令看门狗；支持 scripts pause 一键软暂停自启。",
+    title: "保存即热重载，不重启 App",
+    desc: "splyra watch 监听文件改动自动执行 Soft Reset 清理旧 Hook 后重跑，配合抽象域 IPC eval / repl 与 2 亿指令看门狗，随时调试与软暂停。",
   },
   {
     icon: PackageCheck,
@@ -14,8 +14,8 @@ const CARDS = [
   },
   {
     icon: Layers,
-    title: "全栈能力开箱即用",
-    desc: "Native / Java / IL2CPP / DexKit 2.3.0 与零权限悬浮球/设置页一体化集成，提供 Windows 免 Python 可执行版与 splyra update 一键更新。",
+    title: "全栈逆向工具链开箱即用",
+    desc: "集成 Native（JNI / ARM64 反汇编 / ELF 转储）、Java（堆扫描 / 视图树）、IL2CPP、DexKit、无 Schema Protobuf 解码与零权限控件吸管。",
   },
 ];
 

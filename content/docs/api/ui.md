@@ -1,6 +1,6 @@
 ---
-title: "Ui 零权限悬浮窗与设置页"
-description: "基于宿主 DecorView 的零权限三态悬浮窗 Ui.Overlay、响应式状态 Ui.state、逆向组件与独立模块全屏设置页 Ui.Page。"
+title: "Ui 零权限悬浮窗、控件吸管与设置页"
+description: "宿主 DecorView 三态悬浮窗 Ui.Overlay、三层专业屏幕控件吸管（Ui.startInspector / trackViewCreation）、响应式 Ui.state 与独立模块全屏设置页 Ui.Page。"
 badge: "API · Ui"
 ---
 ## 9. `Ui` 模块 — 零权限悬浮球与折叠面板 DSL
@@ -84,7 +84,10 @@ end
 | `Ui.toast(msg)` / `Ui.copy(text)` | 弹出短提示 / 复制到剪贴板 |
 | `Ui.rescue()` / `Ui.setVolumeRescue(bool)` | 手动强制重载置顶所有悬浮窗 / 开关“连按两下音量键急救重载”机制（默认开启，450ms 窗口） |
 | `Ui.setAntiFocus(bool)` | 开关扩展“抗焦点检测 Hook 盾”（默认 `false` 不注入 `Activity` 焦点 Hook 以防反 Hook 检测；若目标在弹输入法或 `"window"` 模式下检测失焦，可设为 `true` 拦截 `onWindowFocusChanged(false)` 与 `hasWindowFocus`） |
-| `Ui.close(id)` / `Ui.closeAll()` | 关闭指定或全部悬浮窗 |
+| `Ui.inspectView([cbOrOpts])` / `Ui.startInspector([cbOrOpts])` / `Ui.stopInspector()` / `Ui.isInspectorActive()` | 开启/停止三层专业屏幕控件吸管：`cbOrOpts` 支持回调或 `{ once, log, trackCreation, onSelect }`。<br>• **精准控制浮窗**：可拖拽移动，支持「父控件」「子控件」「上一个」「下一个」及同级/全局视图树遍历切换；<br>• **View 详情页**：展示 `class`/父类、`width`/`height`/`bounds`（含 `px/dp`）、`id`、`layoutRes`、`state`、`listenerInfo`、`padding`/`margin`、`text`/`textSize`/`textColor`、`hintColor` 等全量属性（点击任意行复制），并提供「移除控件」「隐藏/显示」「控件转图片 (PNG)」「复制 Hook 片段」「调用堆栈」；<br>• **调用堆栈**：支持拷贝、框架栈过滤，以及一键开启创建堆栈采集 |
+| `Ui.trackViewCreation(bool)` / `Ui.isTrackViewCreationEnabled()` | 开关 `View.<init>` 创建调用栈追踪（默认关闭以保持零开销；开启后新建控件在吸管「调用堆栈」页展示完整创建栈，随 `Splyra.reset()` 自动关闭） |
+| `Ui.InspectorButton([label], [opts])` | 悬浮面板内置“🎯 吸取控件”快捷按钮，点击后自动收起悬浮窗并启动控件吸管 |
+| `Ui.close(id)` / `Ui.closeAll()` | 关闭指定或全部悬浮窗（`Ui.closeAll()` 同时停止活跃的控件吸管） |
 
 ### 9.4 独立模块设置页 (`Ui.Page`)
 

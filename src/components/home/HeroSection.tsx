@@ -17,12 +17,10 @@ export function HeroSection() {
       />
 
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24 pb-14 sm:pb-20 text-center">
-        {/* Official Logo + Tonal Version Chip */}
+        {/* Official Logo + Timeless Tonal Chip */}
         <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-surface text-ink-secondary text-xs font-mono mb-7">
           <BrandLogo className="w-5 h-5" />
-          <span>App v{SITE_CONFIG.appVersion}</span>
-          <span className="opacity-35">·</span>
-          <span>CLI v{SITE_CONFIG.version}</span>
+          <span>Zig · LuaJIT · LibXposed API 102</span>
           <span className="opacity-35">·</span>
           <span className="text-brand font-semibold">开源发布</span>
         </div>
@@ -35,8 +33,8 @@ export function HeroSection() {
         </h1>
 
         <p className="mt-6 text-base sm:text-lg text-ink-secondary max-w-2xl mx-auto leading-relaxed">
-          基于 Zig + LuaJIT + LibXposed API 102。开发期用交互式{" "}
-          <code className="font-mono text-brand">eval / repl</code> 实时调试，
+          基于 Zig + LuaJIT + LibXposed API 102。开发期用{" "}
+          <code className="font-mono text-brand">watch / eval / repl</code> 保存即热重载，
           发布时在电脑或手机端秒级封装为免 Gradle 独立 Xposed 模块 APK。
         </p>
 

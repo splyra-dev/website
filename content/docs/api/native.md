@@ -1,6 +1,6 @@
 ---
 title: "Native & 内存模块"
-description: "纯 Zig 原生 Hook 引擎：模块符号解析、Inline Hook、Frida 风格 Attach、GOT Hook、特征码扫描、MemoryPatch 与 hookRegisterNatives。"
+description: "纯 Zig 原生引擎：Inline Hook、Attach、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存监控断点（watch）、ELF 转储（dumpModule）与 hookRegisterNatives。"
 badge: "API · Native"
 ---
 ## 4. Native 模块 (`require("Native")`)
@@ -11,6 +11,7 @@ badge: "API · Native"
 | :--- | :--- | :--- |
 | `Native.onLoad(pattern, cb, [immediate=true])` | 监听动态库加载，回调签名 `cb(mod)`。`immediate=true` 时若目标库已在内存中会立即触发一次回调 | 无 |
 | `Native.module(name)` | 按后缀或文件名查找已加载模块 | `Module \| nil` |
+| `Native.dumpModule(nameOrMod, [outPathOrOpts])` | 安全转储内存（或 `fromDisk=true` 磁盘）ELF 模块到文件或二进制串，默认自动修复 `e_shoff` 与 PHDR `p_offset`/`p_filesz` | `table \| bytes, info` |
 | `Native.modules([filter])` | 枚举进程内已加载 ELF 模块（按路径子串可选过滤） | `Module[]` |
 | `Native.base(name, [offset])` | 获取模块基址并可选加上偏移 | `Ptr \| nil` |
 | `Native.maps([filter])` | 解析 `/proc/self/maps`（可选路径子串过滤） | `MapEntry[]`（含 `start`, `endAddr`, `size`, `perms`, `path`） |
@@ -28,12 +29,14 @@ badge: "API · Native"
 | `Native.attach(target, opts_or_fn, [guard_libc])` | 无签名 Frida 风格 Hook；`opts = { onEnter = fn(args, ctx), onLeave = fn(retval, ctx) }`，或直接传单个函数简写 `onEnter`。**原函数在全局 Lua 锁外执行**（支持 `arm64` / `x86_64`） | `HookHandle` |
 | `Native.attach(mod_name, sym, opts_or_fn, [guard_libc])` | 按模块名 + 符号名安装 `attach` | `HookHandle` |
 | `Native.gotHook(mod_name, sym, sig, fake, [guard_libc])` | 单模块 PLT/GOT Hook：仅改写目标模块自身的 `.got`/`.got.plt` 槽位，不修改目标函数 `.text` 代码段 | `HookHandle` |
+| `Native.hookJni(name, cbOrOptsOrSig, [fakeOrGuard], [guard])` | 一键 Hook `JNINativeInterface` 函数（如 `"FindClass"`、`"NewStringUTF"`）；同时支持 Attach（函数 / `{ onEnter, onLeave }`）与签名式（`sig, fake`）两种写法，默认开启防递归守卫 | `HookHandle` |
+| `Native.jniAddr(name)` / `Native.jniList([filter])` | 查询指定 JNI 函数表入口地址 / 按关键字枚举 `JNINativeInterface` 槽位 (`{ name, addr, index }`) | `Ptr \| table[]` |
 | `Native.hooks()` | 枚举当前所有活跃的 `"hook"` / `"attach"` / `"got"` 槽位（含 `type`, `slot`, `target`, `enabled` 等） | `table[]` |
 | `Native.call(target, sig, ...args)` | 单次主动调用原生函数；参数中若传入 `Ptr` 对象会自动转为 C 指针 | 原生返回值 |
 | `Native.call(mod_name, sym, sig, ...args)` | 按模块名 + 符号名直接调用原生函数 | 原生返回值 |
 | `Native.fn(target, sig)` / `Native.fn(mod_name, sym, sig)` | 缓存 `ffi.cast` 签名并返回可高频复用的 Lua 函数 | `function` |
 
-> 说明：`guard_libc` 省略时自动识别目标是否位于 `libc.so`；为 `true` 时会启用线程级防递归守卫，避免日志/FFI 内部调用 `strcmp`、`fopen` 等触发死循环。
+> 说明：`guard_libc` 省略时自动识别目标是否位于 `libc.so`；为 `true` 时会启用线程级防递归守卫，避免日志/FFI 内部调用 `strcmp`、`fopen` 等触发死循环。在 ARM64/x86_64 Android 下，`Native.hook` 回调里调用 `orig(...)` 与 `Native.attach` 一样会自动临时释放全局 Lua 锁并在返回后恢复，避免跨线程阻塞或死锁；回调内发生的 Lua 运行时异常均会对同源高频报错自动折叠节流（前 3 次全栈输出，第 4 次起提示折叠并在 5 秒窗口内汇总计数）。
 
 ### 4.3 内存读写、权限、扫描与 Patch
 
@@ -55,11 +58,13 @@ badge: "API · Native"
   - `Native.nop(addr, [count=1]) -> MemoryPatch | nil`（立即应用对应架构 `NOP` 指令）
   - `Native.retBool(addr, [val=true]) -> MemoryPatch | nil`（立即应用返回 `true`/`false` 指令）
   - `Native.retInt(addr, val) -> MemoryPatch | nil`（立即应用返回整数指令；ARM32/Thumb 支持 `0..255`，ARM64 支持 32 位立即数）
-- **特征码扫描**：
+- **特征码扫描、ARM64 反汇编与内存监控**：
   - `Native.scan("libfoo.so", "FF 03 ?? D1")`：扫描模块内首个 IDA 风格特征码匹配 -> `Ptr | nil`
   - `Native.scan(ptr, size, "FF 03 ?? D1")`：扫描指定区间首个匹配 -> `Ptr | nil`
   - `Native.scanAll("libfoo.so", "FF 03 ?? D1")`：返回模块内全部匹配 -> `Ptr[]`
   - `Native.scanMask(ptr, size, bytes, mask)`：按字节串 + 掩码（如 `"\x48\x8b\x00\x10"`, `"xx?x"`）扫描 -> `Ptr | nil`
+  - `Native.disasm(addr, [countOrOpts])`（`ptr:disasm(...)`）：纯 Zig ARM64 反汇编；`opts = { count = 16, raw = false, annotate = true, stopAtRet = false, bytes = nil }`。默认输出带分支目标与符号注释的对齐文本；`raw = true` 返回 `{ addr, bytes, insn, mnemonic, operands, text, target, symbol }` 数组；传入 `bytes` 可离线反汇编任意二进制 ARM64 指令串
+  - `Native.watch(addr, [sizeOrOpts], [cb])`（`ptr:watch(...)`，**实验性**）：基于页保护 `mprotect` + `SIGSEGV` 的内存监控断点；`opts = { size = pointerSize, mode = "w"|"r"|"rw", once = false, maxHits = 0, callback }`。命中时回调 `cb({ addr, faultAddr, pc, lr, tid, hit, mode, resolved, insn })`，返回句柄支持 `:unhook()` / `:enable([bool])` / `:hits()` / `:rearm()`（自动拒绝代码页、栈邻近页与引擎内部页，共享页误触发达阈值自动熔断，并随 `Splyra.reset()` 自动还原页权限）
 
 ### 4.4 `Ptr` 对象
 
@@ -75,6 +80,7 @@ badge: "API · Native"
   - `ptr:scan(size, pattern)`、`ptr:scanMask(size, bytes, mask)`
   - `ptr:hook(sig, fake, [guard])`、`ptr:attach(opts_or_fn, [guard])`
   - `ptr:call(sig, ...args)`、`ptr:fn(sig)`
+  - `ptr:disasm([countOrOpts])`、`ptr:watch([sizeOrOpts], [cb])`
   - `ptr:hex([len=64])`（等价于 `Log.hex(ptr, len)`）
 
 ### 4.5 `Module` 对象
@@ -86,6 +92,7 @@ badge: "API · Native"
   - `mod:exports([filter])` -> `{ { name, addr, size }, ... }`
   - `mod:imports([filter])` -> `{ { name, got, target }, ... }`
   - `mod:maps()` -> 该模块在 `/proc/self/maps` 中的映射段数组
+  - `mod:dump([outPathOrOpts])` -> 同 `Native.dumpModule(mod, [outPathOrOpts])`
   - `mod:scan(pattern)` / `mod:scanAll(pattern)`
   - `mod:hook(sym_or_off_or_ptr, sig, fake, [guard])`
   - `mod:attach(sym_or_off_or_ptr, opts_or_fn, [guard])`

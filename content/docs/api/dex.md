@@ -1,6 +1,6 @@
 ---
 title: "DexKit 与 Smali 自省"
-description: "惰性加载 DexKit 2.3.0 引擎、版本感知磁盘缓存（热启动零加载 .so）、查询条件 DSL、离线 Smali 反汇编与交叉引用。"
+description: "DexKit 2.3.0 引擎、Dex.cached 版本感知缓存、findClasses/findMethods/findFields 全量查询 DSL、hookDynamicLoad 动态加载拦截、离线 Smali 与交叉引用。"
 badge: "API · Dex"
 ---
 ## 10. Dex 模块 (`require("Dex")` / `Java.dex`)
@@ -42,9 +42,22 @@ local cls = targets.userMgr:toJava()
 | `Dex.setDefaultLimit(n)` / `Dex.getDefaultLimit()` | 设置/读取 `findClasses` / `findMethods` / `findFields` / `batchFind*` 的默认返回条数上限（默认 `0` 不限制；单次查询可传 `limit` / `offset` 覆盖） |
 | `Dex.clearCache([key])` / `Dex.cacheInfo()` | 清理指定或全部缓存文件 / 查看缓存目录、指纹与各缓存有效性状态 |
 | `Dex.exportDex(outDir, [opts])` / `d:exportDex(outDir)` | 导出当前会话解析到的全部 DEX（可配合 `{ memory = true }` 转储热更新/加壳内存 DEX） |
+| `Dex.hookDynamicLoad([cb], [opts])` | 拦截 `DexClassLoader` / `PathClassLoader` / `InMemoryDexClassLoader` / `DexFile.loadDex`，回调 `cb(info)` 提供 `kind`/`loader`/`path`/`readBuffer(i)`/`saveTo(dest)`/`openDex()`；支持 `opts = { dumpDir, autoSetClassLoader, includePathClassLoader, includeDexFile }` |
 | `Dex.close()` / `Dex.closeAll()` | 关闭默认共享会话或全部活跃 `DexSession` |
 | `Dex.class(desc)` / `Dex.method(desc)` / `Dex.field(desc)` | 离线构造描述符对象（不开启 DexKit 会话、不加载 `.so`），可直接 `:toJava()`/`:hook()`。<br>格式示例：`Dex.class("com.x.Y")` 或 `"Lcom/x/Y;"`；`Dex.method("Lcom/x/Y;->flag(I)V")`（需完整方法描述符，传类描述符会报错）；`Dex.field("Lcom/x/Y;->count:I")` |
-| `Dex.find*` / `Dex.tryFind*` / `Dex.batchFind*` / `Dex.get*` | 基于默认共享会话的全局快捷入口（与 `DexSession` 同名方法等价） |
+| `Dex.findClasses(q)` / `d:findClasses(q, [mode])` | 查询全部匹配类（受默认上限或 `limit`/`offset` 约束）；`mode` 可选 `"all"` \| `"single"` \| `"try"` | `DexClass[]` |
+| `Dex.findClass(q)` / `d:findClass(q)` | 查询单个匹配类；找不到或未设 `optional` 时抛错 | `DexClass` |
+| `Dex.tryFindClass(q)` / `d:tryFindClass(q)` | 安全查询单个类，未找到返回 `nil` | `DexClass \| nil` |
+| `Dex.findMethods(q)` / `d:findMethods(q, [mode])` | 查询全部匹配方法（支持分页 `limit` / `offset`） | `DexMethod[]` |
+| `Dex.findMethod(q)` / `d:findMethod(q)` | 查询单个匹配方法；找不到时抛错 | `DexMethod` |
+| `Dex.tryFindMethod(q)` / `d:tryFindMethod(q)` | 安全查询单个方法，未找到返回 `nil` | `DexMethod \| nil` |
+| `Dex.findFields(q)` / `d:findFields(q, [mode])` | 查询全部匹配字段 | `DexField[]` |
+| `Dex.findField(q)` / `d:findField(q)` | 查询单个匹配字段；找不到时抛错 | `DexField` |
+| `Dex.tryFindField(q)` / `d:tryFindField(q)` | 安全查询单个字段，未找到返回 `nil` | `DexField \| nil` |
+| `Dex.batchFindClasses(q)` / `d:batchFindClasses(q)` | 单遍扫描按 `groups` 常量字符串分组检索类 | `table<string, DexClass[]>` |
+| `Dex.batchFindMethods(q)` / `d:batchFindMethods(q)` | 单遍扫描按 `groups` 常量字符串分组检索方法 | `table<string, DexMethod[]>` |
+| `Dex.getClass(c)` / `Dex.getMethod(m)` / `Dex.getField(f)` | 按 `JavaClass` / `Dex*` 或描述符从会话取对象（会话实例 `d:getClass` / `d:getMethod` / `d:getField` 等价） | `DexClass \| DexMethod \| DexField \| nil` |
+| `d:info()` / `d:dexCount()` / `d:close()` | 获取会话元信息（`{ dexCount, ... }`）、DEX 数量或关闭当前 `DexSession` | `table` / `integer` / `boolean` |
 
 ### 10.2 查询条件 DSL (`findClass` / `findMethod` / `findField` / `batchFind*`)
 

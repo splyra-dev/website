@@ -1,6 +1,6 @@
 ---
 title: "Log 与 Sys 系统模块"
-description: "防递归 Logcat/会话文件双通道日志、Hexdump 工具，以及架构探测、主线程调度、后台异步与回溯 API。"
+description: "3600B 自动分片 Logcat、16MB 会话持久化日志、Hook 高频异常折叠，以及架构探测、主线程调度、后台异步与回溯 API。"
 badge: "API · Log / Sys"
 ---
 ## 5. Log 模块 (`require("Log")`)
@@ -26,12 +26,14 @@ badge: "API · Log / Sys"
 | 通道 | 容量 | 超限行为 |
 | :--- | :--- | :--- |
 | 会话 `.log` 文件 | 单文件 16 MB | **保留完整原文**，超限后停止写入并在末尾追加提示 |
-| 环形缓冲（UI `Log` 面板） | 单条 512 B | 截断并附加 `... [truncated]` |
-| Logcat | 单条约 940 B（避开 liblog ~1 KB 缓冲区静默截断） | 截断并附加 ` ... [logcat truncated; see session .log]` |
+| 环形缓冲（UI `Log` 面板） | 单条 2048 B | 截断并附加 `... [truncated]` |
+| Logcat | 单条最大 3600 B | 超过 `3600 B` 时自动按换行边界分片连续输出（最多 64 片；全部原文同步写入会话 `.log` 文件） |
 
-因此当你在 Logcat 里看到 `[logcat truncated; see session .log]` 时，**完整内容一定在会话日志文件中**，用 `./splyra logs show -p <pkg>` 或 `logs pull` 取回。
+因此即便单条日志超过几 KB，也能直接在 Logcat 和会话日志文件中查看完整内容，完整会话历史仍可通过 `./splyra logs show -p <pkg>` 或 `logs pull` 取回。
 
-`print()` 的 4096 字节固定缓冲写满时同样在尾部追加 `... [truncated]`。
+`print()` 现改用动态缓冲（安全上限 `2 MB`），长文本与大对象在 REPL 和会话日志中均可完整输出，Logcat 同步自动分片。
+
+**Hook 回调异常折叠**：Java / Native Hook 回调内若发生高频 Lua 异常，引擎按报错来源与堆栈前缀做节流：前 3 次打印完整报错，第 4 次提示进入折叠，之后每 5 秒（或每 1000 次）汇总输出一条计数摘要，避免刷爆日志或拖慢宿主。
 
 **内嵌 NUL 字节**：字符串中出现 `\0`（例如从内存里读出的二进制数据）时，三个通道都会转义为字面量 `\0` 再输出，避免日志被 C 字符串语义提前截断。
 
@@ -52,7 +54,8 @@ badge: "API · Log / Sys"
 | `Sys.prop(key, [default=""])` | 读取 Android 系统属性（`__system_property_get`） | `string` |
 | `Sys.getenv(name)` | 读取环境变量 | `string \| nil` |
 | `Sys.timeMs()` | 单调递增时钟毫秒数（`CLOCK_MONOTONIC`） | `integer` |
-| `Sys.sleep(ms)` | 当前线程阻塞休眠（会持有当前锁，延时逻辑优先用 `Sys.async`） | 无 |
+| `Sys.timeUs()` | 单调递增时钟微秒数（`CLOCK_MONOTONIC`） | `number` |
+| `Sys.sleep(ms)` | 当前线程休眠（**休眠期间会自动释放全局 Lua 锁**，不阻塞其他线程 Hook 与 REPL；但仍勿在 Android 主线程阻塞休眠） | 无 |
 | `Sys.async(fn, [delay_ms=0])` | 在独立 Bionic 后台线程延时后加锁执行 `fn()`（也可用 `Sys.setTimeout` 别名） | `boolean` |
 | `Sys.onMain(fn)` | 通过 `Looper.getMainLooper()` 投递到 Android 主线程执行 | `boolean`（失败返回 `false, err`） |
 | `Sys.backtrace([max=16])` | 基于当前线程 FP 链回溯调用栈 | `ResolvedAddr[]` |

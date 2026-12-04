@@ -1,16 +1,16 @@
 ---
 title: "splyra CLI 命令行参考"
-description: "全面覆盖 splyra 17 个子命令、Windows 支持、三档脚本投递通道、ABI 自动字节码编译、一键更新与 2 亿指令看门狗。"
+description: "全面覆盖 splyra 18 个子命令、watch 自动热重载、Windows 支持、三档脚本投递通道、一键更新与 2 亿指令看门狗。"
 badge: "CLI Reference"
 ---
 
-`splyra` CLI（当前版本 `1.2.0`）与设备端模块 APK **各自独立发版**，没有强制的版本对应要求。统一返回退出码约定：**`0` 表示成功，`1` 表示失败**（`--json` 与普通终端模式一致）。
+`splyra` CLI 与设备端模块 APK **各自独立发版**，没有强制的版本对应要求。统一返回退出码约定：**`0` 表示成功，`1` 表示失败**（`--json` 与普通终端模式一致）。
 
 > **Windows 支持**：仓库根目录的 `splyra.bat` 会自动探测 `py -3` → `python` → `python3`，PowerShell / CMD 里直接用 `.\splyra ...` 即可；[GitHub Releases](https://github.com/splyra-dev/Splyra/releases) 另提供免 Python 的独立可执行文件 `splyra-windows-x64.exe`。两者与 Unix `./splyra` 接受完全相同的参数，内部统一按 UTF-8 解码子进程输出。
 
 ---
 
-## 全部 17 个子命令总览
+## 全部 18 个子命令总览
 
 | 命令 | 说明 |
 | :--- | :--- |
@@ -18,8 +18,9 @@ badge: "CLI Reference"
 | `./splyra compile <src> [-o <dst>] [--arch 32\|64]` | 离线用宿主机 LuaJIT 把 `.lua` 编译为 `.luac` 字节码（无需连接设备） |
 | `./splyra build <dir>` | 将项目秒级打包为**独立可安装的 Xposed 模块 APK**（自动裁剪 DexKit、16KB 对齐并签名）；加 `--sly` 仅导出单文件 `.sly` |
 | `./splyra run` / `-p <pkg> -s <file.lua>` | 推送脚本、强停并重启目标应用，同时跟踪日志（加 `--no-log` 不阻塞跟日志；`-P <dir>` 打包 `.sly` 项目运行；`-b` 编译 `.luac`） |
+| `./splyra watch -p <pkg> -s <hook.lua>` / `-P <dir>` | **脚本保存自动热重载**：监听本地 `.lua` 或多文件项目目录，保存后自动执行 `Splyra.reloadScript` / `reloadProject`（先 Soft Reset 清理旧 Hook/Patch/Overlay/定时任务再重跑并重触发生命周期），全程免强杀重启 App；可选 `--no-log`、`--push`、`--interval` |
 | `./splyra info` | 查看模块版本、作用域及运行中的目标进程 |
-| `./splyra reload [pkg]` / `-r` | 触发 LibXposed API 102 **模块热重载**（不杀 App）。**仅在更新了 Splyra 模块 APK 后用于让新模块代码生效，不会重跑 Lua 脚本**；热跑新 Lua 请用 `eval -f` |
+| `./splyra reload [pkg]` / `-r` | 触发 LibXposed API 102 **模块热重载**（不杀 App）。**仅在更新了 Splyra 模块 APK 后用于让新模块代码生效，不会重跑 Lua 脚本**；热跑新 Lua 请用 `watch` 或 `eval -f` |
 | `./splyra scope list` / `scope add <pkg>` | 查看或申请将包名加入 LSPosed 模块作用域 |
 | `./splyra push` | 推送本地脚本或 `.sly` 项目到手机端（默认优先 `RemoteFile`），不自动重启目标 |
 | `./splyra scripts [list\|pause\|resume\|rm\|clear]` | 统一管理 `RemoteFile` 与 `Android/media` 持久化脚本（支持 `--media`、`--all`、`--json` 及软暂停/恢复） |
@@ -33,6 +34,22 @@ badge: "CLI Reference"
 | `./splyra repl -p <pkg>` | 通过抽象域 Unix 套接字 `@splyra_ipc_<processName>` 连接交互式 LuaJIT REPL（支持 `-l <file.lua>` 或 `--no-log`） |
 
 全局参数：`--version` 打印 CLI 版本号；`-e <expr>` 可直接在顶层求值；`--force` 跳过作用域/ABI 冲突校验。
+
+---
+
+## 保存即热重载 (`watch` + Soft Reset)
+
+修改脚本后不想每次重启目标 App，可直接使用 `watch`：
+
+```bash
+# 单文件热重载监听
+./splyra watch -p com.demo.app -s hook.lua
+
+# 多文件项目目录热重载监听
+./splyra watch -p com.demo.app -P ./my-mod
+```
+
+每次保存文件时，CLI 会向运行中的目标进程下发 `Splyra.reloadScript` / `Splyra.reloadProject`：引擎先执行一次 **Soft Reset**（摘除全部旧 Hook、还原 `MemoryPatch`、关闭打开中的 `Ui.Overlay`、取消挂起的 `Sys.async` 与 `Native.onLoad` 监听并清理缓存），随后立即重新加载新代码并重触发生命周期回调。
 
 ---
 
@@ -103,8 +120,13 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 中止后会自动恢复 JIT 编译与原有 Hook 状态，无需重启 App 即可继续下一次 `eval`。默认 `--timeout` 为 60 秒，可通过 `--timeout 30` 调整。
 
-在 `splyra repl` 交互终端中，可使用点号指令：
+在 `splyra repl` 交互终端中，可使用点号指令（且返回值遇到普通 `table` 时会自动调用 `dump(val, 3)` 做摘要展示，上限 `2048 B`）：
 
+- `.hooks`：查看所有层活跃 Hook 与 `MemoryPatch`
+- `.unhook all`：一键摘除全部活跃 Hook
+- `.reset`：执行 Soft Reset
+- `.views [filter]`：导出当前界面 View 树
+- `.cl`：枚举全部活跃 `ClassLoader`
 - `.file <path>`：加载并执行本地 Lua 文件
 - `.log [n]`：查看最近 `n` 条会话日志
 - `.reload [pkg]`：触发模块热重载
@@ -129,7 +151,7 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 Splyra 在目标进程获取到 `Application` 后，会通过直接 Linux 系统调用（免疫 `libc` Hook 递归）实时将完整日志写入会话 `.log` 文件（优先 `/sdcard/Android/media/<pkg>/splyra_logs/`，不可写时回退 `/sdcard/Android/data/<pkg>/files/splyra_logs/`，单目录最多保留 30 份、单文件上限 16 MB）。
 
-当 Logcat 因单条超过 ~940 B 被截断并出现 `... [logcat truncated; see session .log]` 时，使用以下命令取回完整原文：
+Logcat 单条支持最大 **3600 B**（超出时自动按换行边界分片连续输出，最多 64 片），如需拉取完整历史会话日志，使用以下命令：
 
 ```bash
 ./splyra logs list -p com.demo.app

@@ -1,6 +1,6 @@
 ---
 title: "Java Hook 与模糊反射"
-description: "基于 LibXposed API 102 的 Java 反射桥接、点号与冒号黄金铁律、链式拦截、反内联与高级继承链检索（findMethod / findField）。"
+description: "LibXposed API 102 反射桥接、`.` 与 `:` 黄金铁律、inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 追踪与 findMethod/findField。"
 badge: "API · Java"
 ---
 ## 8. Java 模块 (`require("Java")`)
@@ -96,6 +96,13 @@ h:unhook()
 | `Java.array(type, len_or_tbl)` / `Cls:array(...)` | 创建强类型 Java 数组（如 `"byte"`, `"String"`, `"android.view.View"`） |
 | `Java.proxy(ifaces, fn_or_tbl, [loader])` | `java.lang.reflect.Proxy` 动态代理（此外在调用方法或 `onClick=` 赋值时也可直接传 function / table 自动转代理） |
 | `Java.backtrace([tag])` | 打印当前 Java 栈帧到 Logcat 并返回栈帧字符串数组 |
+| `Java.enumerateClassLoaders()` | 枚举进程内全部活跃 `ClassLoader`（合并 `ActivityThread`/`LoadedApk`、父链与 ART 堆扫描结果） |
+| `Java.tryUseAny(name, [opts])` / `Java.useAny(name, [opts])` | 自动跨全部活跃 `ClassLoader` 查找目标类，返回 `cls, loader`（`opts.setDefault = true` 时顺带切为默认 Loader） |
+| `Java.choose(clsOrName, [opts_or_limit])` | 通过 ART JVMTI 扫描托管堆并返回活跃 `JavaInstance[]`（`opts` 支持 `limit=64`、`subclasses=true`、`onMatch(inst)`、`onComplete(list)`） |
+| `Java.trackInstances(clsOrName, [opts])` | 纯 Java 构造器 Hook + `WeakReference` 活跃实例追踪器（跨版本兜底，支持 `:list()` / `:count()` / `:clear()` / `:unhook()`） |
+| `Java.inspect(target, [opts])` | 一键自省 `JavaInstance` / `JavaClass` / 类名（继承链、接口、注解、构造、字段值与方法签名）；`opts` 支持 `maxFields`/`maxMethods`/`includeInherited`/`showValues`/`raw`/`print` |
+| `Java.dumpViewTree([target,] [opts])` | 递归导出当前 `Activity` / 指定 `View` / 全部窗口的控件层级、`R.id`、可见性、坐标、文本与 `onClick`/`onTouch`/`onLongClick`/`onChecked` 真实类名；`opts` 支持 `maxDepth`/`visibleOnly`/`allWindows`/`fullNames`/`filter`/`print` |
+| `Java.callSuper(obj, superClsOrName, methodName, ...)` | 封装 JNI `CallNonvirtual*Method`，跳过子类重写直接调用父类（或指定祖先类）实现；传 `nil` 默认直接父类 |
 | `Java.application()` / `Java.topActivity()` / `Java.context()` | 自动通过 `ActivityLifecycleCallbacks` + `ActivityThread` 追踪宿主 `Application` 与顶层 `Activity` |
 | `Java.synchronized(obj, fn)` | 基于 JNI `MonitorEnter` / `MonitorExit` 对任意 Java 对象加锁执行 |
 | `Java.xposedInfo()` | 读取 LibXposed 框架名、API 版本、能力标志等元信息 |
@@ -120,6 +127,9 @@ h:unhook()
 | `cls:array(len_or_tbl)` | 创建该类强类型 Java 数组（等价于 `Java.array(cls.name, ...)`） |
 | `cls:deoptimizeAll()` | 对类下全部声明方法执行反内联，返回成功数量 |
 | `cls:hookAll([name,] fn_or_opts)` | 批量 Hook 指定方法所有重载或整类方法，返回多句柄（含 `handles` 及统一 `:enable([bool])`/`:isEnabled()`/`:unhook()`/`:isUnhooked()`） |
+| `cls:trace([opts_or_filter])` | 批量追踪类下方法入参、返回值、耗时与线程（支持子串/`fn` `filter`、`exclude`、默认过滤 `Object` 噪音、`scope = "declared"\|"super"\|"all"` 与防递归守卫），返回含 `.count` 的组句柄 |
+| `cls:inspect([opts])` | 类结构自省快捷方法，等价于 `Java.inspect(cls, opts)` |
+| `cls:choose([opts_or_limit])` | 扫描托管堆获取该类的活跃实例（等价于 `Java.choose(cls, opts_or_limit)`） |
 
 - **`JavaMethod`**：由 `cls.foo`、`cls:method(...)`、`cls:findMethod(...)`、`cls:constructors()` 或 `chain.executable` 返回：
   - 属性：`name`、`returnType`、`modifiers`、`isStatic`、`isConstructor`、`declaringClass`（`JavaClass | nil`）、`paramTypes`（`string[]`）、`paramCount`、`isPublic`/`isPrivate`/`isProtected`/`isFinal`/`isSynchronized`/`isBridge`/`isVarArgs`/`isNative`/`isAbstract`/`isSynthetic`、`overloads`（底层 `Executable` 引用数组）。
@@ -133,6 +143,8 @@ h:unhook()
 | `m:replaceReturn(val, [opts])` / `m:nop([opts])` | 快捷 Hook 直接返回常量或 `nil`，返回 `HookHandle` |
 | `m:deoptimize()` | 对所有重载触发 `deoptimizeExecutable`，防止内联导致 Hook 失效 |
 | `m:invokeOrigin([obj,] ...)` | 绕过所有 Hook 直接调用原方法实现（需先完成 Hook） |
+| `m:callSuper(obj, ...)` | 非虚调用当前 `JavaMethod` 声明类对应的实现（跳过子类重写） |
+| `m:trace([opts])` | 追踪该方法（含全部重载）的入参、返回值、耗时（微秒精度）、线程与可选调用栈；`opts` 支持 `args`/`retval`/`timing`/`thread`/`backtrace`/`backtraceLimit`/`tag`/`filter`/`onEnter`/`onLeave`/`maxArgLen`/`log`/`priority` |
 | `m:annotations()` / `m:signature()` | 返回方法/构造注解全名数组（`string[]`）与人类可读完整签名字符串 |
 
 - **`JavaField`**：由 `cls:field(name)`、`cls:findField(...)` 或 `cls:fields()` 返回：

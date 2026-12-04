@@ -1,6 +1,6 @@
 ---
 title: "生命周期与全局函数"
-description: "Splyra 基于 LibXposed API 102 的多阶段入口回调（onNativeInit / onPackageLoaded / onPackageReady / onPageCreate）与全局 dump() 函数。"
+description: "LibXposed API 102 多阶段入口回调（onNativeInit / onPackageLoaded / onPackageReady / onPageCreate）、dump() 与全局 Splyra 会话注册表（Soft Reset / hooks / unhookAll）。"
 badge: "API · Lifecycle"
 ---
 ## 1. 快速开始与脚本生命周期
@@ -56,3 +56,11 @@ end
 local s = dump({ a = 1, arr = { 10, 20, 30 }, mod = Native.module("libc.so") })
 print(s)
 ```
+
+### 全局会话注册表与热重载 (`Splyra`)
+引擎自动把 `Java`、`Native`（含 `hook`/`attach`/`gotHook`/`hookRegisterNatives`）、`Il2Cpp`（`hookVTable`）、`MemoryPatch` 与 `Ui.Overlay` 收入全局 `Splyra` 会话表：
+- `Splyra.hooks() -> table[]`：列出所有活跃条目（`{ id, kind, target, enabled }`）
+- `Splyra.unhookAll() -> integer`：永久摘除所有活跃 Hook 并返回数量
+- `Splyra.onReset(fn)`：注册自定义清理函数（在下次 `Soft Reset` 时优先执行）
+- `Splyra.reset() -> { hooks, patches, overlays, onLoads }`：执行一次 **Soft Reset**（取消挂起 `Sys.async`、`Native` `onLoad` 监听、全部活跃 Hook、已应用 `MemoryPatch`、打开中的 `Ui.Overlay`、用户模块缓存与生命周期回调）
+- `Splyra.reloadScript(code, [chunkName])` / `Splyra.reloadProject(filesTbl, [entry])`：`splyra watch` 底层调用的增量热重载原语

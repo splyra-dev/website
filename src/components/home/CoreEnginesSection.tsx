@@ -12,13 +12,13 @@ const ENGINES = [
     href: "/docs/api/native",
     icon: Cpu,
     summary:
-      "纯 Zig 驱动 ARM64 / ARM32 / x86_64 / x86。支持 Inline Hook、寄存器级 Native.attach、GOT Hook、特征码扫描与 hookRegisterNatives。",
-    snippet: `Native.attach("libc.so", "strcmp", {
+      "纯 Zig 驱动 ARM64 / ARM32 / x86_64 / x86。支持 Inline Hook、Attach、GOT Hook、JNI 槽位 Hook、ARM64 反汇编、内存断点与 ELF 转储。",
+    snippet: `Native.hookJni("FindClass", {
     onEnter = function(args, ctx)
-        ctx.s1 = args:cstr(0) -- 0-indexed
+        ctx.name = args:cstr(1)
     end,
     onLeave = function(retval, ctx)
-        if ctx.s1 == "secret" then retval:replace(0) end
+        Log.i("[jni]", ctx.name, "->", retval:toPtr())
     end,
 })`,
   },
@@ -29,7 +29,7 @@ const ENGINES = [
     href: "/docs/api/java",
     icon: Layers,
     summary:
-      "onPackageReady 直接 Java.use 无需 Java.perform。`.` 访问 Java 成员、`:` 调用引擎元能力，支持链式拦截、反内联与继承链检索。",
+      "onPackageReady 直接 Java.use 无需 Java.perform。支持 inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper 与 trace。",
     snippet: `local View = Java.use("android.widget.TextView")
 local setVis = View:findMethod({
     name = "setVisibility",
@@ -37,7 +37,7 @@ local setVis = View:findMethod({
     modifiers = "public !static",
     superclass = true,
 })
-setVis:deoptimize()
+setVis:trace({ args = true, timing = true })
 setVis:hook(function(chain) return chain:proceed(0) end)`,
   },
   {
@@ -65,23 +65,24 @@ end)`,
     href: "/docs/api/dex",
     icon: SearchCode,
     summary:
-      "惰性加载 libdexkit.so。Dex.cached 版本感知磁盘缓存命中后热启动零加载 .so；支持离线 Dalvik Smali 反汇编与交叉引用。",
+      "Dex.cached 缓存命中零加载 .so；提供 findClasses / findMethods / findFields 全量检索、hookDynamicLoad 拦截与离线 Smali 反汇编。",
     snippet: `local r = Dex.cached("vip_v1", function(d)
     return {
-        m = d:findMethod({
+        list = d:findMethods({
             usingStrings = { "vip_fail" },
             returnType = "boolean",
         }),
     }
 end)
-print(r.m:smali({ maxLines = 40 }))`,
+print(r.list[1]:smali({ maxLines = 40 }))`,
   },
 ];
 
 const BUILTINS = [
+  { name: "Protobuf", href: "/docs/api/utils#119-protobuf-模块-requireprotobuf" },
+  { name: "Crypto (AES / Gzip)", href: "/docs/api/utils#112-crypto-模块-requirecrypto" },
   { name: "Bundle", href: "/docs/api/utils#117-bundle-模块-requirebundle-与多文件-sly-项目" },
   { name: "Fs (Syscall)", href: "/docs/api/utils#113-fs-模块-requirefs" },
-  { name: "Crypto", href: "/docs/api/utils#112-crypto-模块-requirecrypto" },
   { name: "Json", href: "/docs/api/utils#111-json-模块-requirejson" },
   { name: "Log & Sys", href: "/docs/api/log-sys" },
 ];

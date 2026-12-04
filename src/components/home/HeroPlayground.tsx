@@ -125,7 +125,7 @@ const SCENARIOS: PlaygroundScenario[] = [
     highlightLines: [4, 5, 7, 9, 13],
     logs: [
       { text: "$ ./splyra build ./my-mod --debug-sign --install", tone: "cyan" },
-      { text: "[stub] Splyra-stub-0.4.1.apk (arm64-v8a)", tone: "muted" },
+      { text: "[stub] ~/.splyra/stub/Splyra-stub.apk (arm64-v8a)", tone: "muted" },
       { text: "[dexkit] auto: trimmed libdexkit.so (-0.38 MB)", tone: "lavender" },
       { text: "[manifest] authority -> com.author.mymod.XposedService", tone: "brand" },
       { text: "[adb] Success: installed my-mod-release.apk (2.84 MB)", tone: "amber" },
@@ -136,11 +136,22 @@ const SCENARIOS: PlaygroundScenario[] = [
 interface PresetOutput {
   id: string;
   label: string;
-  icon: "doctor" | "eval" | "update" | "watchdog";
+  icon: "doctor" | "eval" | "watch" | "watchdog";
   lines: { text: string; tone?: "muted" | "lavender" | "cyan" | "amber" | "err" | "brand" }[];
 }
 
 const PRESETS: PresetOutput[] = [
+  {
+    id: "watch",
+    label: "watch 热重载",
+    icon: "watch",
+    lines: [
+      { text: "$ ./splyra watch -p com.demo.app -s src/main.lua", tone: "cyan" },
+      { text: "[watch] detected save: src/main.lua", tone: "muted" },
+      { text: "[reset] Soft Reset -> cleared 3 hooks, 1 patch, 1 overlay", tone: "brand" },
+      { text: "I/Splyra: reloaded & re-triggered onPackageReady (12 ms)", tone: "amber" },
+    ],
+  },
   {
     id: "doctor",
     label: "doctor --json",
@@ -163,17 +174,6 @@ const PRESETS: PresetOutput[] = [
         text: '{"ok":true,"pkg":"com.demo.app","output":"arm64-v8a\\t18492","elapsedMs":4}',
         tone: "lavender",
       },
-    ],
-  },
-  {
-    id: "update",
-    label: "update --app",
-    icon: "update",
-    lines: [
-      { text: "$ ./splyra update --app --stub", tone: "cyan" },
-      { text: "[github] latest release v0.4.1 | CLI 1.2.0", tone: "muted" },
-      { text: "[sha256] verified SHA256SUMS.txt -> ~/.splyra/stub/Splyra-stub-0.4.1.apk", tone: "brand" },
-      { text: "[adb] installed Splyra-0.4.1.apk cleanly", tone: "amber" },
     ],
   },
   {
@@ -456,7 +456,7 @@ export function HeroPlayground() {
                   {preset.icon === "watchdog" && <ShieldAlert className="w-3 h-3 text-rose-400" />}
                   {preset.icon === "doctor" && <Cpu className="w-3 h-3 text-[#C4B5FD]" />}
                   {preset.icon === "eval" && <Zap className="w-3 h-3 text-sky-300" />}
-                  {preset.icon === "update" && <RefreshCw className="w-3 h-3 text-[#F2B8E8]" />}
+                  {preset.icon === "watch" && <RefreshCw className="w-3 h-3 text-[#F2B8E8]" />}
                   {preset.label}
                 </button>
               );

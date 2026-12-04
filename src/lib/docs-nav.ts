@@ -58,7 +58,7 @@ export const DOCS_NAV: DocNavGroup[] = [
         title: "splyra CLI 参考",
         href: "/docs/cli",
         badge: "CLI",
-        description: "17 个子命令、Windows 支持、一键更新与 2 亿指令看门狗",
+        description: "18 个子命令、watch 自动热重载、Windows 支持与 2 亿指令看门狗",
       },
       {
         title: "一页速查表 (Cheatsheet)",

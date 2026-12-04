@@ -25,19 +25,19 @@ Android 12+（尤其是 MIUI / HyperOS / ColorOS 等深度定制 ROM）在应用
 
 ---
 
-## 2. Logcat 输出被截断，出现 `[logcat truncated; see session .log]`
+## 2. 长日志、分片输出与高频异常折叠
 
-### 现象
+### 通道容量与分片说明
 
-用 `adb logcat -s Splyra` 查看 `dump()`、`hexdump` 或大段 JSON 时，尾部出现：
+当输出 `dump()`、Smali 反汇编、Protobuf 结构或内存 hexdump 时，三个通道的容量策略如下：
 
-- `... [logcat truncated; see session .log]`（Logcat 单条超过约 **940 B**，Splyra 主动截断以避开 `liblog` ~1 KB 静默丢失）
-- `... [truncated]`（UI `Ui.LogView()` 环形缓冲单条上限 **512 B**，或 `print()` 4096 B 缓冲上限）
-- 字符串中出现字面量 `\0`（原文含 NUL 字节，引擎主动转义以防止被 C 字符串提前截断）
+- **会话 `.log` 文件**：单文件上限 **16 MB**，直接通过 Linux syscall 实时落盘，**保留完整原文**。
+- **Logcat**：单条上限 **3600 B**，超出时自动按换行边界**分片连续输出**（最多 64 片）。
+- **UI `Ui.LogView()` 环形缓冲**：单条上限 **2048 B**（超出尾部附加 `... [truncated]`）；`print()` 使用动态缓冲（安全上限 `2 MB`）。
+- **内嵌 NUL 字节**：原文含 `\0` 时会转义为字面量 `\0`，防止被 C 字符串提前截断。
+- **Hook 回调异常折叠**：Java / Native Hook 回调内发生高频 Lua 异常时，前 3 次打印完整报错堆栈，第 4 次起自动进入折叠并每 5 秒（或每 1000 次）输出计数摘要，避免刷爆日志。
 
-### 解决
-
-所有完整原文都会由直接 Linux 系统调用实时写入会话 `.log` 文件（单文件上限 16 MB）。排查大 JSON、Smali 反汇编或内存 hexdump 时，**不要依赖 logcat**，直接用 CLI 拉取会话日志：
+拉取或回顾完整历史会话日志：
 
 ```bash
 ./splyra logs show -p <pkg> -n 100

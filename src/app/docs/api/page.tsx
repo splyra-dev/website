@@ -6,33 +6,33 @@ import { DocPager } from "@/components/docs/DocPager";
 
 export const metadata: Metadata = {
   title: "API 参考手册总览",
-  description: "Splyra Lua API 完整模块参考索引：Lifecycle、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys 与 Json/Crypto/Fs/Bundle。",
+  description: "Splyra Lua API 完整模块参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys 与 Json/Crypto/Protobuf/Fs/Bundle。",
 };
 
 const API_MODULES = [
   {
-    title: "生命周期与全局函数",
+    title: "生命周期与全局会话",
     badge: "§1 & §3",
     href: "/docs/api/lifecycle",
     icon: PlayCircle,
-    summary: "onNativeInit、onPackageLoaded、onPackageReady、onApplicationCreate、onPageCreate 与循环引用安全 dump()。",
-    highlights: ["onPackageReady(param)", "onNativeInit()", "dump(value, opts)"],
+    summary: "onNativeInit、onPackageReady、onPageCreate、dump() 与全局 Splyra 会话注册表（Soft Reset / unhookAll / hooks）。",
+    highlights: ["onPackageReady(param)", "Splyra.reset()", "dump(value, opts)"],
   },
   {
     title: "Native & 内存引擎",
     badge: "§4 & §11.4",
     href: "/docs/api/native",
     icon: Cpu,
-    summary: "纯 Zig 多架构 Inline Hook、Frida 风格 Attach、单模块 GOT Hook、IDA 特征码扫描、MemoryPatch 与 RegisterNatives。",
-    highlights: ["Native.attach", "Native.gotHook", "Native.hookRegisterNatives"],
+    summary: "Inline Hook、Attach、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存断点（watch）与 ELF 转储（dumpModule）。",
+    highlights: ["Native.hookJni", "Native.disasm", "Native.dumpModule"],
   },
   {
     title: "Java Hook 与模糊反射",
     badge: "§8",
     href: "/docs/api/java",
     icon: Layers,
-    summary: "LibXposed API 102 拦截器链、`.` 与 `:` 铁律、反内联 deoptimize、动态代理与 findMethod/findField 继承链检索。",
-    highlights: ["Java.use", "chain:proceed()", "cls:findMethod(filter)"],
+    summary: "LibXposed API 102 拦截器链、Java.inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 与 findMethod。",
+    highlights: ["Java.inspect", "Java.choose", "cls:findMethod"],
   },
   {
     title: "Il2Cpp (Unity) 模块",
@@ -47,32 +47,32 @@ const API_MODULES = [
     badge: "§10 & §11.5",
     href: "/docs/api/dex",
     icon: SearchCode,
-    summary: "惰性加载 libdexkit.so、版本感知磁盘缓存（热启动零加载 .so）、查询 DSL、离线 Smali 反汇编与交叉引用。",
-    highlights: ["Dex.cached", "d:findMethod", "m:smali() / m:xrefs()"],
+    summary: "Dex.cached 版本感知缓存、findClasses/findMethods/findFields 检索、hookDynamicLoad 动态加载拦截、离线 Smali 与交叉引用。",
+    highlights: ["Dex.cached", "Dex.findClasses", "Dex.hookDynamicLoad"],
   },
   {
-    title: "Ui 悬浮窗与设置页",
+    title: "Ui 悬浮窗、吸管与设置页",
     badge: "§9",
     href: "/docs/api/ui",
     icon: AppWindow,
-    summary: "基于宿主 DecorView 的零权限三态悬浮窗、Ui.HookSwitch、音量键急救与跨进程 RemotePreferences 设置页。",
-    highlights: ["Ui.Overlay", "Ui.Page", "Ui.state(val, key)"],
+    summary: "零权限 DecorView 悬浮窗、三层屏幕控件吸管（Ui.startInspector）、音量键急救与跨进程 RemotePreferences 设置页。",
+    highlights: ["Ui.Overlay", "Ui.startInspector", "Ui.Page"],
   },
   {
     title: "Log 与 Sys 系统模块",
     badge: "§5 & §6",
     href: "/docs/api/log-sys",
     icon: ScrollText,
-    summary: "防递归 Logcat + 会话文件双通道持久化、Hexdump 工具，以及架构/ABI 探测、主线程调度与 FP 调用栈回溯。",
-    highlights: ["Log.hex", "Sys.onMain", "Sys.async"],
+    summary: "3600B 自动分片 Logcat、16MB 会话持久化日志、异常折叠节流，以及架构/ABI 探测、主线程调度与 FP 调用栈回溯。",
+    highlights: ["Log.hex", "Sys.onMain", "Sys.timeUs"],
   },
   {
-    title: "Json / Crypto / Fs / Bundle",
+    title: "Json / Crypto / Protobuf / Bundle",
     badge: "§11",
     href: "/docs/api/utils",
     icon: Package,
-    summary: "纯 Zig Json、AES/HMAC/SHA 加解密、免疫 libc Hook 的 syscall Fs、.sly 资源加载 Bundle 与独立打包规范。",
-    highlights: ["Crypto.aesEncrypt", "Fs.read", "Bundle.loadDex / loadSo"],
+    summary: "纯 Zig Json、Crypto（AES/HMAC/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、Bundle 资源加载与独立打包。",
+    highlights: ["Protobuf.decodeRaw", "Crypto.gunzip", "Bundle.loadDex"],
   },
 ];
 
@@ -82,14 +82,14 @@ export default function ApiOverviewPage() {
   return (
     <div className="max-w-4xl">
       <div className="mb-8">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-signal-cyan/30 bg-signal-cyan/10 text-signal-cyan text-xs font-mono mb-3">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand/30 bg-brand/10 text-brand text-xs font-mono mb-3">
           API Reference · 11 Sections
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
           Splyra Lua API 参考手册
         </h1>
         <p className="mt-3 text-base text-ink-secondary leading-relaxed">
-          按引擎模块拆分自完整参考文档，覆盖所有全局回调、Zig 原生接口、Java/DexKit/IL2CPP 对象契约与内置工具库。需要快速查阅高频语法时，可打开{" "}
+          按引擎模块拆分自完整参考文档，覆盖全部全局回调、Splyra Soft Reset 注册表、Native/Java/DexKit/IL2CPP、控件吸管、Protobuf 解码与工具库。需要快速查阅高频语法时，可打开{" "}
           <Link href="/docs/cheatsheet" className="text-brand underline">
             一页速查表
           </Link>
@@ -104,18 +104,18 @@ export default function ApiOverviewPage() {
             <Link
               key={mod.href}
               href={mod.href}
-              className="group p-5 rounded-xl border border-borderSubtle bg-surface hover:border-signal-cyan/45 transition-all flex flex-col justify-between"
+              className="group p-5 rounded-2xl bg-surface hover:bg-elevated transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-9 h-9 rounded-lg border border-borderSubtle bg-elevated flex items-center justify-center text-signal-cyan">
+                  <div className="w-9 h-9 rounded-xl bg-primaryContainer text-onPrimaryContainer flex items-center justify-center">
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-elevated text-ink-muted border border-borderSubtle">
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-elevated text-ink-muted">
                     {mod.badge}
                   </span>
                 </div>
-                <h2 className="text-base font-bold text-ink-primary group-hover:text-signal-cyan transition-colors">
+                <h2 className="text-base font-bold text-ink-primary group-hover:text-brand transition-colors">
                   {mod.title}
                 </h2>
                 <p className="mt-1.5 text-sm text-ink-secondary leading-relaxed">
@@ -128,13 +128,13 @@ export default function ApiOverviewPage() {
                   {mod.highlights.map((h) => (
                     <code
                       key={h}
-                      className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-elevated text-ink-secondary"
+                      className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-elevated text-ink-secondary"
                     >
                       {h}
                     </code>
                   ))}
                 </div>
-                <ArrowRight className="w-4 h-4 text-ink-muted group-hover:text-signal-cyan group-hover:translate-x-0.5 transition-all shrink-0" />
+                <ArrowRight className="w-4 h-4 text-ink-muted group-hover:text-brand group-hover:translate-x-0.5 transition-all shrink-0" />
               </div>
             </Link>
           );

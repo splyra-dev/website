@@ -20,6 +20,7 @@
 ./splyra -p <pkg> -s a.lua --force              # 跳过作用域/ABI 预检（慎用）
 ./splyra init my-mod                            # 生成项目骨架 + LuaLS 补全
 ./splyra -P ./my-mod [-b]                       # 打包运行 .sly 项目（RemoteFile -> --media -> --tmp）
+./splyra watch -p <pkg> -s hook.lua             # 保存即 Soft Reset 热重载（免杀重启 App；也支持 -P <dir>）
 ./splyra build ./my-mod [--debug-sign --install] # 打包为独立模块 APK（支持 --page/--launcher-icon/--keystore/--ext/--sly）
 ./splyra -p <pkg> -s a.lua --media              # 走 /sdcard/Android/media/<pkg>/.splyra/（需 adb shell 可写该目录）
 ./splyra -p <pkg> -s a.lua --tmp                # 强制用 /data/local/tmp 而非 RemoteFile / media
@@ -143,6 +144,22 @@ Java.array("byte", 16)
 Java.proxy({"java.lang.Runnable"}, function(m, args) end)
 Java.topActivity(); Java.application(); Java.context()
 Java.backtrace("tag")
+Java.inspect(target, { raw = true })            -- 一键结构自省（继承链/接口/字段/方法）
+Java.dumpViewTree({ visibleOnly = true })        -- View 树 + R.id + onClick 真实类名
+Java.callSuper(obj, "java.lang.Object", "toString")  -- 非虚调用父类实现
+m:trace({ args=true, retval=true, timing=true })     -- 方法追踪（入参/返回/微秒/线程）
+
+-- 活跃实例与跨 ClassLoader
+local a = Java.choose("com.example.MainActivity$1", 10)  -- 默认含子类/接口实现类
+local v = a[1]["val$rand"]                               -- 字段名带 $ 用方括号
+local t = Java.trackInstances("com.example.MainActivity$1") -- 纯 Java 兜底追踪器
+local cls, loader = Java.tryUseAny("com.example.Hidden")     -- 跨全部 Loader 找类（useAny 找不到时抛错）
+local loaders = Java.enumerateClassLoaders()
+
+-- Soft Reset / 热重载
+Splyra.hooks(); Splyra.unhookAll(); Splyra.reset()             -- 一键清理旧状态
+C:hook(fn); h:unhook()                                        -- 常规 Hook 生命周期
+
 Java.loadDex("/data/local/tmp/extra.dex")      -- 动态加 DexClassLoader（支持 { parent, nativeLibDir }）
 Java.loadDexBytes(dexBytes, [parent])          -- InMemoryDexClassLoader 免落盘
 
@@ -249,6 +266,10 @@ end)
 local Dex = require("Dex")           -- Java.dex 等价
 
 Dex.isLoaded()                       -- false 表示 libdexkit.so 未加载
+local h = Dex.hookDynamicLoad(function(info)    -- 拦截 DexClassLoader/PathClassLoader/InMemoryDexClassLoader/DexFile
+  print(info.kind, info.path, info.bufferCount)
+end)
+h:count(); h:unhook()                          -- 组合句柄
 Dex.open() / Dex.with(function(d) ... end)
 Dex.close() / Dex.closeAll()
 Dex.class("Lcom/x/Y;")
@@ -307,6 +328,30 @@ local Fs = require("Fs")   -- 走 Linux syscall，免疫 libc Hook 递归
 Fs.read/readBytes(p) / Fs.write(p, d) / Fs.append(p, d)
 Fs.exists/isFile/isDir(p) / Fs.stat(p)
 Fs.mkdir(p, [recursive=true]) / Fs.remove(p) / Fs.rename(a, b) / Fs.list(dir)
+```
+
+## 压缩与 Protobuf（§11.2 / §11.9）
+
+```lua
+local Crypto = require("Crypto")
+local gz = Crypto.gzip(data)                    -- RFC 1952 gzip
+local raw = Crypto.gunzip(gz)                   -- 64MB 解压上限防炸弹
+local z = Crypto.deflate(data)                  -- 默认 zlib；传 true 走 raw deflate
+local back = Crypto.inflate(z)                  -- 自动回退 raw deflate
+
+local Protobuf = require("Protobuf")
+Protobuf.isProtobuf(data)                       -- 启发式判定
+print(Protobuf.format(data))                    -- protoc --decode_raw 风格
+local d = Protobuf.decodeRaw(data, { recursive = true, maxDepth = 8 })
+```
+
+## Native 内存 ELF 转储
+
+```lua
+local bytes = Native.dumpModule("libfoo.so")    -- 返回字节串（自动修复 ELF 头/PHDR）
+Native.dumpModule("libfoo.so", "/data/data/<pkg>/files/dump.so")  -- 写应用私有目录
+local mod = Native.module("libfoo.so")
+mod:dump({ fromDisk = true })                   -- 直接转储磁盘原文件
 ```
 
 ## Native.hookRegisterNatives
@@ -391,3 +436,41 @@ end
 ```
 
 > **Windows**：仓库根的 `splyra.bat` 会自动探测 `py -3` / `python` / `python3`，CMD / PowerShell 里把上面的 `./splyra` 换成 `.\splyra` 即可；也可从 GitHub Releases 下载免 Python 的 `splyra-windows-x64.exe`。参数与行为完全一致，输出统一按 UTF-8 解码。
+
+## 屏幕控件吸管（Ui Inspector）
+
+```lua
+local Ui = require("Ui")
+Ui.trackViewCreation(true)           -- 可选：采集新建 View 创建堆栈
+local handle = Ui.startInspector(function(info)
+    print("picked:", info.className, info.id, info.onClick)
+end)
+-- 三层面板：精准控制（父/子/上/下一个）→ View 详情（px/dp/属性/隐藏移除/转PNG）→ 调用堆栈
+Ui.isInspectorActive()               -- 同步就绪状态（start 后立即可为 true）
+Ui.stopInspector()                   -- 或 handle:stop()
+Ui.InspectorButton("拾取控件")        -- 应用内放置一个启动按钮
+```
+
+`Splyra.reset()` / `Ui.closeAll()` 会自动清理吸管。
+
+## Native JNI / ARM64 反汇编 / 内存断点
+
+```lua
+local Native = require("Native")
+Native.jniList("String")                         -- 枚举 JNINativeInterface 槽位
+local jaddr = Native.jniAddr("FindClass")        -- 获取 JNI 函数指针
+local jh = Native.hookJni("FindClass", function(args) Log.i("FindClass:", args:cstr(1)) end)
+print(Native.disasm(addr, { count = 24, stopAtRet = true }))  -- ARM64 反汇编 + dladdr 符号注释
+local wh = Native.watch(dataPtr, { size = 4, mode = "w" }, function(ev)
+    print(string.format("hit#%d pc=%s (%s)", ev.hit, tostring(ev.pc), ev.insn or ""))
+end)
+wh:hits(); wh:unhook()
+
+-- ffi 分配的可写内存：用 cast 转指针，直接 Native.ptr(buf) 会报 invalid pointer/address
+local ffi = require("ffi")
+local buf = ffi.new("uint32_t[4]")
+local w = require("Native").ptr(ffi.cast("void*", buf)):watch({ size = 4, mode = "w", once = true },
+  function(ev) print(ev.hit, ev.pc, ev.insn) end)
+buf[0] = 0x12345678   -- 触发 hits=1，回调给出 insn=str w6,[x0]
+w:unhook()
+```

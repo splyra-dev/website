@@ -24,7 +24,7 @@ export function BuildPipelineSection() {
   const safeId = moduleId.trim() || "com.author.mymod";
   const safeScope = scopePkg.trim() || "com.target.app";
 
-  // Verified against real Splyra-stub-0.4.1-5-g94d3466.apk (arm64-v8a):
+  // Verified against real stub APK (arm64-v8a):
   // Total compressed = 3.22 MB; libdexkit.so = 0.38 MB; Without dexkit = 2.84 MB
   const metrics = useMemo(() => {
     const baseWithoutDexkit = 2.84;
@@ -197,7 +197,7 @@ export function BuildPipelineSection() {
                   )}
                 </div>
               </div>
-              <span className="text-xs font-mono text-ink-muted">Splyra-stub-0.4.1</span>
+              <span className="text-xs font-mono text-ink-muted">Splyra-stub · arm64-v8a</span>
             </div>
 
             <div className="h-2.5 rounded-full bg-surface overflow-hidden flex">

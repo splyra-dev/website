@@ -15,11 +15,11 @@
 ## 核心特性
 
 - **Material Design 3 主题体系**：以 Splyra 兰粉（Orchid）为核心色系，提供暗色 / 亮色双模式切换与高可读性吨位层级。
-- **交互式核心工作台**：首页内置四合一交互实验室，涵盖 **热注入演练**（`eval --json` / `update --app` / 2 亿指令看门狗）、**零权限 `Ui.Overlay` & `Ui.Page` 双端同步预览**、**免 Gradle 独立 APK 构建配置器**（`Splyra-stub-0.4.1`）及 **Native / Java / Il2Cpp / DexKit 核心引擎切换展示**。
+- **交互式核心工作台**：首页内置四合一交互实验室，涵盖 **热注入演练**（`watch` 保存热重载 / `eval --json` / 2 亿指令看门狗）、**零权限 `Ui.Overlay` & `Ui.Page` 双端同步预览**、**免 Gradle 独立 APK 构建配置器**及 **Native / Java / Il2Cpp / DexKit 核心引擎切换展示**。
 - **完整中文文档中心 (`/docs`)**：
   - 1 篇快速上手 + 4 篇进阶教程（多文件与 Bundle、UI 与设置页、独立 APK 打包、常见问题与排错）
-  - `splyra` 17 个子命令 CLI 参考（含 Windows 支持与 `update` / `uninstall` / `scripts pause`）与一页速查表
-  - 完整拆分自 `api.md` 的 8 大模块 API 参考手册（Shiki 语法高亮、一键复制、页内目录与 `⌘K` 离线全文检索）
+  - `splyra` 18 个子命令 CLI 参考（含 `watch`、Windows 支持、`update` / `uninstall` / `scripts pause`）与一页速查表
+  - 完整拆分自 `api.md` 的 8 大模块 API 参考手册（覆盖 `Splyra.reset()`、`Native.hookJni`/`disasm`/`watch`/`dumpModule`、`Java.inspect`/`choose`/`dumpViewTree`、`Dex.findClasses`/`findMethods`/`findFields`/`hookDynamicLoad`、`Ui.startInspector` 与 `Protobuf` / `Crypto.gunzip`）
 
 ---
 

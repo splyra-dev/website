@@ -1,6 +1,6 @@
 ---
-title: "Json / Crypto / Fs / Bundle 与打包"
-description: "零依赖 Json、Crypto（AES/HMAC/SHA/MD5）、直接系统调用 Fs、.sly 资源加载 Bundle、CLI --json 输出与 splyra build 独立模块打包。"
+title: "Json / Crypto / Protobuf / Fs / Bundle"
+description: "零依赖 Json、Crypto（AES/HMAC/SHA/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、Bundle 资源加载与独立打包规范。"
 badge: "API · Utils & Bundle"
 ---
 ## 11. 内置实用工具模块与自省扩展 (`Json` / `Crypto` / `Fs` / `Native.hookRegisterNatives` / `Bundle`)
@@ -36,8 +36,11 @@ assert(bad == nil and err ~= nil)      -- err 为 SyntaxError 描述
 | :--- | :--- |
 | 哈希 | `md5(s, [raw])`、`sha1(s, [raw])`、`sha256(s, [raw])`、`sha512(s, [raw])`、`hmacMd5(key, msg, [raw])`、`hmacSha1(key, msg, [raw])`、`hmacSha256(key, msg, [raw])`、`crc32(s)` |
 | 编码 | `hexEncode(s)` / `hexDecode(s)`、`base64Encode(s, [urlSafe])` / `base64Decode(s, [urlSafe])` |
+| 压缩 | `gzip(s, [level])` / `gunzip(s)`、`deflate(s, [optsOrRaw])` / `inflate(s, [optsOrRaw])` |
 | 随机 | `randomBytes(len)`（走 `getrandom` 系统调用） |
 | 对称加密 | `aesEncrypt(key, plain, [opts])`、`aesDecrypt(key, cipher, [opts])` |
+
+- `gzip(s, [level])` 与 `gunzip(s)` 采用 RFC 1952（`level` 默认 `6`，可选 `1..9`）；`deflate(s, [optsOrRaw])` 默认生成 zlib 容器（传 `true` 或 `{ raw = true, level = ... }` 输出 raw deflate）。`inflate(s, [optsOrRaw])` 省略第 2 参数时会**先尝试 zlib，失败后自动回退 raw deflate**；均设 64MB 解压上限保护，出错返回 `(nil, err)` 而不抛异常。
 
 - 哈希第 2 参数 `raw = true` 返回原始字节串，默认返回**小写 hex**（长度为摘要字节数的 2 倍，如 `#sha256(s) == 64`）。
 - `base64Decode` 兼容无 padding 输入；`urlSafe = true` 使用 `-`/`_` 字母表且自动去除 `=`。
@@ -61,6 +64,29 @@ assert(Crypto.aesDecrypt(key, ct, { mode = "cbc", iv = iv }) == "payload")
 local gcmCt, tag = Crypto.aesEncrypt(key, "secret", { mode = "gcm", iv = "123456789012", aad = "hdr" })
 local pt, err = Crypto.aesDecrypt(key, gcmCt, { mode = "gcm", iv = "123456789012", aad = "wrong", tag = tag })
 assert(pt == nil and err ~= nil)   -- 篡改被拒绝
+```
+
+### 11.9 `Protobuf` 模块 (`require("Protobuf")`)
+
+基于纯 Zig 实现的无 Schema Protobuf Wire Format 递归解析器，适用于协议逆向、未混淆/无 `.proto` 二进制抓包载荷的即时解码与结构打印。
+
+| API | 说明 | 返回值 |
+| :--- | :--- | :--- |
+| `Protobuf.decodeRaw(bytes, [opts])` | 递归解码 Protobuf 二进制。`opts = { recursive = true, maxDepth = 8, asMap = false }`。<br>每条记录含 `field`、`wire`、`wireName`，按类型附带 `value`/`sint`/`u64`/`i32`/`f32`/`f64`/`utf8`/`hex`/`raw`/`message` | `table \| nil, err` |
+| `Protobuf.format(bytesOrDecoded, [opts])` | 格式化为 `protoc --decode_raw` 风格多行缩进文本；别名 `Protobuf.dump` | `string \| nil, err` |
+| `Protobuf.isProtobuf(bytes)` | 启发式快速判定二进制是否为合法 Protobuf（纯可读文本返回 `false`） | `boolean` |
+
+```lua
+local Protobuf = require("Protobuf")
+local Crypto   = require("Crypto")
+
+-- 常见场景：先解压 gzip / inflate 响应包，再判断并解码 Protobuf
+local plain = assert(Crypto.gunzip(rawResp))
+if Protobuf.isProtobuf(plain) then
+    print(Protobuf.format(plain))
+    local fields = Protobuf.decodeRaw(plain, { asMap = true })
+    print("field #2 utf8:", fields[2] and fields[2].utf8)
+end
 ```
 
 ### 11.3 `Fs` 模块 (`require("Fs")`)

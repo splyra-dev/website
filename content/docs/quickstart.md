@@ -111,7 +111,17 @@ adb logcat -s Splyra
 
 ## 第四步：不重启 App 热调试与软暂停
 
-修改逻辑时，无需每次强杀重启 App。Splyra 在每个已附加的宿主进程内启动了按进程名隔离的**抽象域 Unix 套接字** `@splyra_ipc_<processName>`（**彻底不监听 TCP `27042` 端口**，有效避开反 Frida 端口扫描）：
+修改逻辑时，无需每次强杀重启 App。Splyra 在每个已附加的宿主进程内启动了按进程名隔离的**抽象域 Unix 套接字** `@splyra_ipc_<processName>`，支持以下热调试方式：
+
+### 保存即自动热重载 (`watch`)
+
+开发期间可直接开启监听，每次保存文件都会自动执行 Soft Reset（清理旧 Hook / Patch / Overlay / 挂起定时任务）并重跑新脚本：
+
+```bash
+./splyra watch -p com.demo.app -s hello.lua
+# 多文件工程同样支持
+./splyra watch -p com.demo.app -P ./my-mod
+```
 
 ### 单次表达式或文件求值 (`eval`)
 
@@ -134,7 +144,7 @@ adb logcat -s Splyra
 ./splyra repl -p com.demo.app
 ```
 
-进入 REPL 后可以使用内置指令：`.file <path>`、`.log [n]`、`.reload [pkg]`、`.help`、`.exit`。
+进入 REPL 后可以使用内置指令：`.hooks`、`.unhook all`、`.reset`、`.views [filter]`、`.cl`、`.file <path>`、`.log [n]`、`.reload [pkg]`、`.help`、`.exit`。
 
 ### 临时暂停与恢复持久化注入 (`scripts`)
 
