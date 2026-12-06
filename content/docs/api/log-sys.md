@@ -14,7 +14,7 @@ badge: "API · Log / Sys"
 | `Log.getFile()` | 返回当前正在实时写入的会话日志文件路径（未启用或已关闭时返回 `nil`） |
 | `Log.setFile(path_or_false)` | 手动切换日志输出文件路径，或传 `false`/`nil` 关闭本地文件写入 |
 | `Log.dump(val, [opts_or_depth])` | 调用全局 `dump()` 并以 Debug 级别打印 |
-| `Log.hex(ptr_or_bytes, [len=64])` / `Log.hexdump(...)` | 打印 16 字节/行经典 Hex + ASCII 转储（支持内存指针或 Lua 字节串，安全校验不可读地址） |
+| `Log.hex(ptr_or_bytes, [len=64])` / `Log.hexdump(...)` | 打印 16 字节/行经典 Hex + ASCII 转储（支持内存指针、Lua 字节串以及 Java `byte[]`/`ByteBuffer`，安全校验不可读地址） |
 | `Log.hexString(ptr_or_bytes, [len=64])` | 仅返回格式化后的 hexdump 字符串（不自动打印），读取失败返回 `nil` |
 
 > **自动会话日志持久化**：每次注入目标应用运行后，Splyra 会在宿主应用首次获取到 `Application` 时自动创建独立会话日志文件（无需额外存储权限，优先保存至 `/sdcard/Android/media/<pkg>/splyra_logs/YYYYMMDD_HHMMSS_pid<PID>.log` 方便系统/MT 文件管理器直接浏览，不可写时回退 `/sdcard/Android/data/<pkg>/files/splyra_logs/`）。底层直接通过 Linux 系统调用实时落盘（防闪退丢日志且免疫 `libc.so` Hook 递归），并自动按时间顺序回放 `Application` 初始化前的早启动日志；单目录最多保留最近 `30` 份历史日志，单文件上限 `16 MB`。

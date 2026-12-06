@@ -31,8 +31,8 @@ const API_MODULES = [
     badge: "§8",
     href: "/docs/api/java",
     icon: Layers,
-    summary: "LibXposed API 102 拦截器链、Java.inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 与 findMethod。",
-    highlights: ["Java.inspect", "Java.choose", "cls:findMethod"],
+    summary: "LibXposed API 102 拦截器链、Java.toBytes/fromBytes 与 byte[]/ByteBuffer 全模块直通、inspect 自省、dumpViewTree、Java.choose 堆扫描、trace 与 findMethod。",
+    highlights: ["Java.toBytes", "Java.inspect", "Java.choose"],
   },
   {
     title: "Il2Cpp (Unity) 模块",

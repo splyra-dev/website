@@ -110,7 +110,7 @@ end
 | `./splyra -p 0x8 -l debug.lua` | 推送脚本（首选 `RemoteFile` 流式直写 -> 自动回退 `Android/media/<pkg>/.splyra/` -> `/data/local/tmp`；可显式 `--media` 或 `--tmp`），强停并拉起目标 |
 | `./splyra -p 0x8 -l debug.lua -b` | 推送前先用宿主机 LuaJIT 编译为 `.luac`（启动更快）。**未指定 `--arch` 时自动按目标 ABI 选择 32/64 位**；显式 `--arch` 或预编译 `.luac` 的 FR2 头与目标 ABI 冲突时直接拒绝执行，`--force` 可跳过 |
 | `./splyra -p 0x8 -l debug.lua -r` | 触发 LSPosed API 102 **模块热重载**（不杀 App）。注意：这仅适用于**更新 Splyra 模块 APK 后**让新代码生效，不会重新执行 Lua 脚本；失败或框架返回 `UNSUPPORTED` 时退出码为 1。若要在不重启 App 的前提下执行新脚本，请用 `splyra eval -p <pkg> -f <script.lua>`，或去掉 `-r` 冷重启 |
-| `./splyra repl -p 0x8` | 通过按进程隔离的抽象域 Unix 套接字 `@splyra_ipc_<processName>` 连接交互式 LuaJIT REPL（无 `-p` 时回退主进程全局 `@splyra_repl`；彻底不监听 TCP `27042` 以避开反 Frida 端口检测） |
+| `./splyra repl -p 0x8` | 通过按进程隔离的抽象域 Unix 套接字 `@splyra_ipc_<processName>` 连接交互式 LuaJIT REPL（无 `-p` 时回退主进程全局 `@splyra_repl`） |
 | `./splyra repl -p <pkg> -l my_test.lua` | 推脚本、重启目标并进入交互式 REPL，同时实时滚动打印后台 Logcat |
 | `./splyra repl --no-log` | 进入 REPL 但关闭后台实时日志输出 |
 | `./splyra watch -p <pkg> -s hook.lua` / `-P <dir>` | **脚本保存自动热重载**：监听本地 `.lua` 或多文件项目目录，保存后自动执行 `Splyra.reloadScript` / `reloadProject`（先 Soft Reset 清理旧 Hook/Patch/Overlay/定时任务再重跑并重触发生命周期），全程免强杀重启 App；可选 `--no-log`、`--push`、`--interval` |
@@ -366,7 +366,7 @@ Splyra 全端（`Native` 的 `hook`/`attach`/`gotHook`、`Il2Cpp` 的 `mock`/`ho
 | `Log.getFile()` | 返回当前正在实时写入的会话日志文件路径（未启用或已关闭时返回 `nil`） |
 | `Log.setFile(path_or_false)` | 手动切换日志输出文件路径，或传 `false`/`nil` 关闭本地文件写入 |
 | `Log.dump(val, [opts_or_depth])` | 调用全局 `dump()` 并以 Debug 级别打印 |
-| `Log.hex(ptr_or_bytes, [len=64])` / `Log.hexdump(...)` | 打印 16 字节/行经典 Hex + ASCII 转储（支持内存指针或 Lua 字节串，安全校验不可读地址） |
+| `Log.hex(ptr_or_bytes, [len=64])` / `Log.hexdump(...)` | 打印 16 字节/行经典 Hex + ASCII 转储（支持内存指针、Lua 字节串以及 Java `byte[]`/`ByteBuffer`，安全校验不可读地址） |
 | `Log.hexString(ptr_or_bytes, [len=64])` | 仅返回格式化后的 hexdump 字符串（不自动打印），读取失败返回 `nil` |
 
 > **自动会话日志持久化**：每次注入目标应用运行后，Splyra 会在宿主应用首次获取到 `Application` 时自动创建独立会话日志文件（无需额外存储权限，优先保存至 `/sdcard/Android/media/<pkg>/splyra_logs/YYYYMMDD_HHMMSS_pid<PID>.log` 方便系统/MT 文件管理器直接浏览，不可写时回退 `/sdcard/Android/data/<pkg>/files/splyra_logs/`）。底层直接通过 Linux 系统调用实时落盘（防闪退丢日志且免疫 `libc.so` Hook 递归），并自动按时间顺序回放 `Application` 初始化前的早启动日志；单目录最多保留最近 `30` 份历史日志，单文件上限 `16 MB`。
@@ -588,7 +588,9 @@ h:unhook()
 | 函数 | 说明 |
 | :--- | :--- |
 | `Java.cast(obj, cls)` / `Java.instanceOf(obj, cls)` / `Java.classOf(obj)` | 类型检查、视角转换与反向获取 `JavaClass` |
-| `Java.array(type, len_or_tbl)` / `Cls:array(...)` | 创建强类型 Java 数组（如 `"byte"`, `"String"`, `"android.view.View"`） |
+| `Java.array(type, len_or_tbl)` / `Cls:array(...)` | 创建强类型 Java 数组（如 `"byte"`, `"String"`, `"android.view.View"`；`type=="byte"` 也支持直接传入 Lua 字节串） |
+| `Java.toBytes(obj, [offset], [len])` | 将 Java `byte[]` 或 `java.nio.ByteBuffer`（无副作用读取 `remaining`）零损转为 Lua 二进制字节串（`offset` 从 0 开始） |
+| `Java.fromBytes(data)` / `Java.bytes(data)` | 将 Lua 字节串、字节数组表或 `ByteBuffer` 转为 Java `byte[]` |
 | `Java.proxy(ifaces, fn_or_tbl, [loader])` | `java.lang.reflect.Proxy` 动态代理（此外在调用方法或 `onClick=` 赋值时也可直接传 function / table 自动转代理） |
 | `Java.backtrace([tag])` | 打印当前 Java 栈帧到 Logcat 并返回栈帧字符串数组 |
 | `Java.enumerateClassLoaders()` | 枚举进程内全部活跃 `ClassLoader`（合并 `ActivityThread`/`LoadedApk`、父链与 ART 堆扫描结果） |
@@ -601,6 +603,26 @@ h:unhook()
 | `Java.application()` / `Java.topActivity()` / `Java.context()` | 自动通过 `ActivityLifecycleCallbacks` + `ActivityThread` 追踪宿主 `Application` 与顶层 `Activity` |
 | `Java.synchronized(obj, fn)` | 基于 JNI `MonitorEnter` / `MonitorExit` 对任意 Java 对象加锁执行 |
 | `Java.xposedInfo()` | 读取 LibXposed 框架名、API 版本、能力标志等元信息 |
+
+#### 二进制互通：Lua 字节串 ⇄ Java `byte[]` / `ByteBuffer`
+
+所有消费二进制数据的引擎模块都**直接接受** Lua 字节串、Java `byte[]` 与 `java.nio.ByteBuffer`，无需先手动转换：
+
+| 模块 | 直通接口 |
+| :--- | :--- |
+| `Protobuf` | `decodeRaw` / `format`(`dump`) / `isProtobuf` |
+| `Crypto` | `md5`/`sha1`/`sha256`/`sha512`/`hmac*`/`crc32`/`hex*`/`base64*`/`aesEncrypt`/`aesDecrypt`（含 `opts.iv`/`aad`/`tag`）/`gzip`/`gunzip`/`deflate`/`inflate` |
+| `Log` | `hex` / `hexdump` / `hexString`（识别 Java 字节对象，不会误当内存地址解析） |
+| `Fs` | `write` / `writeBytes` / `append` |
+| `Json` | `decode` / `tryDecode`（解码 UTF-8 JSON 字节） |
+| `Native` | `writeBytes` / `patchBytes` / `disasm(..., { bytes = ... })` |
+| `Java` | `loadDexBytes` / `Java.array("byte", data)` |
+
+方向转换用 `Java.toBytes(obj, [offset], [len])`（Java → Lua，`ByteBuffer` 走 `duplicate()` 无副作用读取，不移动原 `position()`）与 `Java.fromBytes(data)`（Lua → Java `byte[]`，也接受字节整数表）。
+
+> 典型陷阱：从 Java 侧拿到的 `byte[]` 在日志里显示为 `[B@4a2b3c`，直接传给 `tostring` 得到的是对象标识而非内容——先 `Java.toBytes(arr)` 再喂给 `Protobuf` / `Crypto`。
+> REPL 返回值与 `m:trace()` 遇到 Java 字节对象时会自动附带长度与前 16/24 字节十六进制预览。
+
 
 ### 8.5 `JavaClass` / `JavaMethod` / `JavaField` / `JavaInstance` 与 `HookHandle` 参考
 
@@ -895,7 +917,19 @@ local cls = targets.userMgr:toJava()
 | `Dex.hookDynamicLoad([cb], [opts])` | 拦截 `DexClassLoader` / `PathClassLoader` / `InMemoryDexClassLoader` / `DexFile.loadDex`，回调 `cb(info)` 提供 `kind`/`loader`/`path`/`readBuffer(i)`/`saveTo(dest)`/`openDex()`；支持 `opts = { dumpDir, autoSetClassLoader, includePathClassLoader, includeDexFile }` |
 | `Dex.close()` / `Dex.closeAll()` | 关闭默认共享会话或全部活跃 `DexSession` |
 | `Dex.class(desc)` / `Dex.method(desc)` / `Dex.field(desc)` | 离线构造描述符对象（不开启 DexKit 会话、不加载 `.so`），可直接 `:toJava()`/`:hook()`。<br>格式示例：`Dex.class("com.x.Y")` 或 `"Lcom/x/Y;"`；`Dex.method("Lcom/x/Y;->flag(I)V")`（需完整方法描述符，传类描述符会报错）；`Dex.field("Lcom/x/Y;->count:I")` |
-| `Dex.find*` / `Dex.tryFind*` / `Dex.batchFind*` / `Dex.get*` | 基于默认共享会话的全局快捷入口（与 `DexSession` 同名方法等价） |
+| `Dex.findClasses(q)` / `d:findClasses(q, [mode])` | 查询全部匹配类（受默认上限或 `limit`/`offset` 约束）；`mode` 可选 `"all"` \| `"single"` \| `"try"` | `DexClass[]` |
+| `Dex.findClass(q)` / `d:findClass(q)` | 查询单个匹配类；找不到或未设 `optional` 时抛错 | `DexClass` |
+| `Dex.tryFindClass(q)` / `d:tryFindClass(q)` | 安全查询单个类，未找到返回 `nil` | `DexClass \| nil` |
+| `Dex.findMethods(q)` / `d:findMethods(q, [mode])` | 查询全部匹配方法（支持分页 `limit` / `offset`） | `DexMethod[]` |
+| `Dex.findMethod(q)` / `d:findMethod(q)` | 查询单个匹配方法；找不到时抛错 | `DexMethod` |
+| `Dex.tryFindMethod(q)` / `d:tryFindMethod(q)` | 安全查询单个方法，未找到返回 `nil` | `DexMethod \| nil` |
+| `Dex.findFields(q)` / `d:findFields(q, [mode])` | 查询全部匹配字段 | `DexField[]` |
+| `Dex.findField(q)` / `d:findField(q)` | 查询单个匹配字段；找不到时抛错 | `DexField` |
+| `Dex.tryFindField(q)` / `d:tryFindField(q)` | 安全查询单个字段，未找到返回 `nil` | `DexField \| nil` |
+| `Dex.batchFindClasses(q)` / `d:batchFindClasses(q)` | 单遍扫描按 `groups` 常量字符串分组检索类 | `table<string, DexClass[]>` |
+| `Dex.batchFindMethods(q)` / `d:batchFindMethods(q)` | 单遍扫描按 `groups` 常量字符串分组检索方法 | `table<string, DexMethod[]>` |
+| `Dex.getClass(c)` / `Dex.getMethod(m)` / `Dex.getField(f)` | 按 `JavaClass` / `Dex*` 或描述符从会话取对象（会话实例 `d:getClass` / `d:getMethod` / `d:getField` 等价） | `DexClass \| DexMethod \| DexField \| nil` |
+| `d:info()` / `d:dexCount()` / `d:close()` | 获取会话元信息（`{ dexCount, ... }`）、DEX 数量或关闭当前 `DexSession` | `table` / `integer` / `boolean` |
 
 ### 10.2 查询条件 DSL (`findClass` / `findMethod` / `findField` / `batchFind*`)
 
@@ -1135,9 +1169,9 @@ end)
 
 | API | 说明 | 返回值 |
 | :--- | :--- | :--- |
-| `Protobuf.decodeRaw(bytes, [opts])` | 递归解码 Protobuf 二进制。`opts = { recursive = true, maxDepth = 8, asMap = false }`。<br>每条记录含 `field`、`wire`、`wireName`，按类型附带 `value`/`sint`/`u64`/`i32`/`f32`/`f64`/`utf8`/`hex`/`raw`/`message` | `table \| nil, err` |
-| `Protobuf.format(bytesOrDecoded, [opts])` | 格式化为 `protoc --decode_raw` 风格多行缩进文本；别名 `Protobuf.dump` | `string \| nil, err` |
-| `Protobuf.isProtobuf(bytes)` | 启发式快速判定二进制是否为合法 Protobuf（纯可读文本返回 `false`） | `boolean` |
+| `Protobuf.decodeRaw(bytes, [opts])` | 递归解码 Protobuf 二进制（直通支持 Lua 字节串、Java `byte[]` 与 `ByteBuffer`）。`opts = { recursive = true, maxDepth = 8, asMap = false }`。<br>每条记录含 `field`、`wire`、`wireName`，按类型附带 `value`/`sint`/`u64`/`i32`/`f32`/`f64`/`utf8`/`hex`/`raw`/`message` | `table \| nil, err` |
+| `Protobuf.format(bytesOrDecoded, [opts])` | 格式化为 `protoc --decode_raw` 风格多行缩进文本；别名 `Protobuf.dump`（同样直通支持 Java `byte[]` / `ByteBuffer`） | `string \| nil, err` |
+| `Protobuf.isProtobuf(bytes)` | 启发式快速判定二进制是否为合法 Protobuf（纯可读文本返回 `false`；支持 `byte[]` / `ByteBuffer`） | `boolean` |
 
 ```lua
 local Protobuf = require("Protobuf")

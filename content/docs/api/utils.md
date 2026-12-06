@@ -72,9 +72,9 @@ assert(pt == nil and err ~= nil)   -- 篡改被拒绝
 
 | API | 说明 | 返回值 |
 | :--- | :--- | :--- |
-| `Protobuf.decodeRaw(bytes, [opts])` | 递归解码 Protobuf 二进制。`opts = { recursive = true, maxDepth = 8, asMap = false }`。<br>每条记录含 `field`、`wire`、`wireName`，按类型附带 `value`/`sint`/`u64`/`i32`/`f32`/`f64`/`utf8`/`hex`/`raw`/`message` | `table \| nil, err` |
-| `Protobuf.format(bytesOrDecoded, [opts])` | 格式化为 `protoc --decode_raw` 风格多行缩进文本；别名 `Protobuf.dump` | `string \| nil, err` |
-| `Protobuf.isProtobuf(bytes)` | 启发式快速判定二进制是否为合法 Protobuf（纯可读文本返回 `false`） | `boolean` |
+| `Protobuf.decodeRaw(bytes, [opts])` | 递归解码 Protobuf 二进制（直通支持 Lua 字节串、Java `byte[]` 与 `ByteBuffer`）。`opts = { recursive = true, maxDepth = 8, asMap = false }`。<br>每条记录含 `field`、`wire`、`wireName`，按类型附带 `value`/`sint`/`u64`/`i32`/`f32`/`f64`/`utf8`/`hex`/`raw`/`message` | `table \| nil, err` |
+| `Protobuf.format(bytesOrDecoded, [opts])` | 格式化为 `protoc --decode_raw` 风格多行缩进文本；别名 `Protobuf.dump`（同样直通支持 Java `byte[]` / `ByteBuffer`） | `string \| nil, err` |
+| `Protobuf.isProtobuf(bytes)` | 启发式快速判定二进制是否为合法 Protobuf（纯可读文本返回 `false`；支持 `byte[]` / `ByteBuffer`） | `boolean` |
 
 ```lua
 local Protobuf = require("Protobuf")

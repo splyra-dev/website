@@ -1,6 +1,6 @@
 ---
 title: "Java Hook 与模糊反射"
-description: "LibXposed API 102 反射桥接、`.` 与 `:` 黄金铁律、inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 追踪与 findMethod/findField。"
+description: "LibXposed API 102 反射桥接、`.` 与 `:` 黄金铁律、Java.toBytes/fromBytes 与 byte[]/ByteBuffer 全模块直通、inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 追踪与 findMethod/findField。"
 badge: "API · Java"
 ---
 ## 8. Java 模块 (`require("Java")`)
@@ -93,7 +93,9 @@ h:unhook()
 | 函数 | 说明 |
 | :--- | :--- |
 | `Java.cast(obj, cls)` / `Java.instanceOf(obj, cls)` / `Java.classOf(obj)` | 类型检查、视角转换与反向获取 `JavaClass` |
-| `Java.array(type, len_or_tbl)` / `Cls:array(...)` | 创建强类型 Java 数组（如 `"byte"`, `"String"`, `"android.view.View"`） |
+| `Java.array(type, len_or_tbl)` / `Cls:array(...)` | 创建强类型 Java 数组（如 `"byte"`, `"String"`, `"android.view.View"`；`type=="byte"` 也支持直接传入 Lua 字节串） |
+| `Java.toBytes(obj, [offset], [len])` | 将 Java `byte[]` 或 `java.nio.ByteBuffer`（无副作用读取 `remaining`）零损转为 Lua 二进制字节串（`offset` 从 0 开始） |
+| `Java.fromBytes(data)` / `Java.bytes(data)` | 将 Lua 字节串、字节数组表或 `ByteBuffer` 转为 Java `byte[]` |
 | `Java.proxy(ifaces, fn_or_tbl, [loader])` | `java.lang.reflect.Proxy` 动态代理（此外在调用方法或 `onClick=` 赋值时也可直接传 function / table 自动转代理） |
 | `Java.backtrace([tag])` | 打印当前 Java 栈帧到 Logcat 并返回栈帧字符串数组 |
 | `Java.enumerateClassLoaders()` | 枚举进程内全部活跃 `ClassLoader`（合并 `ActivityThread`/`LoadedApk`、父链与 ART 堆扫描结果） |
@@ -106,6 +108,26 @@ h:unhook()
 | `Java.application()` / `Java.topActivity()` / `Java.context()` | 自动通过 `ActivityLifecycleCallbacks` + `ActivityThread` 追踪宿主 `Application` 与顶层 `Activity` |
 | `Java.synchronized(obj, fn)` | 基于 JNI `MonitorEnter` / `MonitorExit` 对任意 Java 对象加锁执行 |
 | `Java.xposedInfo()` | 读取 LibXposed 框架名、API 版本、能力标志等元信息 |
+
+#### 二进制互通：Lua 字节串 ⇄ Java `byte[]` / `ByteBuffer`
+
+所有消费二进制数据的引擎模块都**直接接受** Lua 字节串、Java `byte[]` 与 `java.nio.ByteBuffer`，无需先手动转换：
+
+| 模块 | 直通接口 |
+| :--- | :--- |
+| `Protobuf` | `decodeRaw` / `format`(`dump`) / `isProtobuf` |
+| `Crypto` | `md5`/`sha1`/`sha256`/`sha512`/`hmac*`/`crc32`/`hex*`/`base64*`/`aesEncrypt`/`aesDecrypt`（含 `opts.iv`/`aad`/`tag`）/`gzip`/`gunzip`/`deflate`/`inflate` |
+| `Log` | `hex` / `hexdump` / `hexString`（识别 Java 字节对象，不会误当内存地址解析） |
+| `Fs` | `write` / `writeBytes` / `append` |
+| `Json` | `decode` / `tryDecode`（解码 UTF-8 JSON 字节） |
+| `Native` | `writeBytes` / `patchBytes` / `disasm(..., { bytes = ... })` |
+| `Java` | `loadDexBytes` / `Java.array("byte", data)` |
+
+方向转换用 `Java.toBytes(obj, [offset], [len])`（Java → Lua，`ByteBuffer` 走 `duplicate()` 无副作用读取，不移动原 `position()`）与 `Java.fromBytes(data)`（Lua → Java `byte[]`，也接受字节整数表）。
+
+> 典型陷阱：从 Java 侧拿到的 `byte[]` 在日志里显示为 `[B@4a2b3c`，直接传给 `tostring` 得到的是对象标识而非内容——先 `Java.toBytes(arr)` 再喂给 `Protobuf` / `Crypto`。
+> REPL 返回值与 `m:trace()` 遇到 Java 字节对象时会自动附带长度与前 16/24 字节十六进制预览。
+
 
 ### 8.5 `JavaClass` / `JavaMethod` / `JavaField` / `JavaInstance` 与 `HookHandle` 参考
 

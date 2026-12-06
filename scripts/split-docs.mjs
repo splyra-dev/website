@@ -38,24 +38,10 @@ const sec8 = sliceSection("## 8. Java 模块", "## 9. `Ui` 模块");
 const sec9 = sliceSection("## 9. `Ui` 模块", "## 10. Dex 模块");
 let sec10 = sliceSection("## 10. Dex 模块", "## 11. 内置实用工具模块");
 
-// Expand Dex.find* / tryFind* / batchFind* / get* shorthand into explicit singular & plural signatures
-const DEX_EXPLICIT_EXPANSION = `| \`Dex.findClasses(q)\` / \`d:findClasses(q, [mode])\` | 查询全部匹配类（受默认上限或 \`limit\`/\`offset\` 约束）；\`mode\` 可选 \`"all"\` \\| \`"single"\` \\| \`"try"\` | \`DexClass[]\` |
-| \`Dex.findClass(q)\` / \`d:findClass(q)\` | 查询单个匹配类；找不到或未设 \`optional\` 时抛错 | \`DexClass\` |
-| \`Dex.tryFindClass(q)\` / \`d:tryFindClass(q)\` | 安全查询单个类，未找到返回 \`nil\` | \`DexClass \\| nil\` |
-| \`Dex.findMethods(q)\` / \`d:findMethods(q, [mode])\` | 查询全部匹配方法（支持分页 \`limit\` / \`offset\`） | \`DexMethod[]\` |
-| \`Dex.findMethod(q)\` / \`d:findMethod(q)\` | 查询单个匹配方法；找不到时抛错 | \`DexMethod\` |
-| \`Dex.tryFindMethod(q)\` / \`d:tryFindMethod(q)\` | 安全查询单个方法，未找到返回 \`nil\` | \`DexMethod \\| nil\` |
-| \`Dex.findFields(q)\` / \`d:findFields(q, [mode])\` | 查询全部匹配字段 | \`DexField[]\` |
-| \`Dex.findField(q)\` / \`d:findField(q)\` | 查询单个匹配字段；找不到时抛错 | \`DexField\` |
-| \`Dex.tryFindField(q)\` / \`d:tryFindField(q)\` | 安全查询单个字段，未找到返回 \`nil\` | \`DexField \\| nil\` |
-| \`Dex.batchFindClasses(q)\` / \`d:batchFindClasses(q)\` | 单遍扫描按 \`groups\` 常量字符串分组检索类 | \`table<string, DexClass[]>\` |
-| \`Dex.batchFindMethods(q)\` / \`d:batchFindMethods(q)\` | 单遍扫描按 \`groups\` 常量字符串分组检索方法 | \`table<string, DexMethod[]>\` |
-| \`Dex.getClass(c)\` / \`Dex.getMethod(m)\` / \`Dex.getField(f)\` | 按 \`JavaClass\` / \`Dex*\` 或描述符从会话取对象（会话实例 \`d:getClass\` / \`d:getMethod\` / \`d:getField\` 等价） | \`DexClass \\| DexMethod \\| DexField \\| nil\` |
-| \`d:info()\` / \`d:dexCount()\` / \`d:close()\` | 获取会话元信息（\`{ dexCount, ... }\`）、DEX 数量或关闭当前 \`DexSession\` | \`table\` / \`integer\` / \`boolean\` |`;
-
+// Fix 2-column vs 3-column GFM table mismatch in §10.1 so return-type column renders cleanly
 sec10 = sec10.replace(
-  /\| `Dex\.find\*` \/ `Dex\.tryFind\*` \/ `Dex\.batchFind\*` \/ `Dex\.get\*` \| 基于默认共享会话的全局快捷入口（与 `DexSession` 同名方法等价） \|/,
-  DEX_EXPLICIT_EXPANSION
+  /^\| `Dex\.findClasses\(q\)`/m,
+  `\n#### 检索与会话方法\n\n| API | 说明 | 返回值 |\n| :--- | :--- | :--- |\n| \`Dex.findClasses(q)\``
 );
 
 const sec11Intro = sliceSection("## 11. 内置实用工具模块", "### 11.1 `Json` 模块");
@@ -113,7 +99,7 @@ writeDoc(
   path.join(OUT_API_DIR, "java.md"),
   {
     title: "Java Hook 与模糊反射",
-    description: "LibXposed API 102 反射桥接、`.` 与 `:` 黄金铁律、inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 追踪与 findMethod/findField。",
+    description: "LibXposed API 102 反射桥接、`.` 与 `:` 黄金铁律、Java.toBytes/fromBytes 与 byte[]/ByteBuffer 全模块直通、inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper、trace 追踪与 findMethod/findField。",
     badge: "API · Java",
   },
   sec8
