@@ -9,7 +9,7 @@ Splyra 对应 LibXposed API 102 将 Native 与 Java 入口按实际加载阶段�
 
 | 入口回调 | 触发时机 | 参数 | 典型用途 |
 | :--- | :--- | :--- | :--- |
-| `onNativeInit()` | `onModuleLoaded`（进程最早阶段） | 无 | `Native.onLoad`、`Native.hook`、`Il2Cpp.perform` |
+| `onNativeInit()` | `onModuleLoaded`（进程最早阶段） | 无 | `Kernel` 反检测/Syscall 规则、`Native.onLoad`、`Native.hook`、`Il2Cpp.perform` |
 | `onPackageLoaded(param)` | 主包 `onPackageLoaded`（默认 ClassLoader 已就绪、`AppComponentFactory` 之前，仅主包触发一次） | `{ packageName, isFirstPackage, defaultClassLoader, classLoader, appInfo }` | 壳/自定义 `AppComponentFactory` 拦截、早期系统类 Hook |
 | `onPackageReady(param)` | 主包 `onPackageReady`（应用最终 `ClassLoader` 已就绪，仅主包触发一次；副包/插件包如 MIUI `contentcatcher` 走可选 `onSubPackageReady`） | `{ packageName, isFirstPackage, classLoader, defaultClassLoader, appInfo, appComponentFactory }` | **最常用 Java Hook 主入口**，直接 `Java.use(...)` 无需 `Java.perform` 或手写 `isFirstPackage` 判断 |
 | `onApplicationCreate(app)` | `Application.onCreate()` 执行后 | `app`（`JavaInstance`） | 读取 `Context`/资源、初始化 UI 悬浮窗 |

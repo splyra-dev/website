@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Cpu, Layers, Gamepad2, SearchCode, AppWindow, ScrollText, Package, PlayCircle } from "lucide-react";
+import { ArrowRight, Cpu, Layers, Gamepad2, SearchCode, AppWindow, ScrollText, Package, PlayCircle, Shield } from "lucide-react";
 import { getPrevNextDoc } from "@/lib/docs-nav";
 import { DocPager } from "@/components/docs/DocPager";
 
 export const metadata: Metadata = {
   title: "API 参考手册总览",
-  description: "Splyra Lua API 完整模块参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys 与 Json/Crypto/Protobuf/Fs/Bundle。",
+  description: "Splyra Lua API 完整模块参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys、Json/Crypto/Protobuf/Fs/Bundle 与 Kernel (KPM)。",
 };
 
 const API_MODULES = [
@@ -23,8 +23,8 @@ const API_MODULES = [
     badge: "§4 & §11.4",
     href: "/docs/api/native",
     icon: Cpu,
-    summary: "Inline Hook、Attach、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存断点（watch）与 ELF 转储（dumpModule）。",
-    highlights: ["Native.hookJni", "Native.disasm", "Native.dumpModule"],
+    summary: "Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg）、GOT Hook、JNI 槽位 Hook、ARM64 反汇编、内存断点与 ELF 转储。",
+    highlights: ["Native.hookJni", "ctx:reg", "Native.dumpModule"],
   },
   {
     title: "Java Hook 与模糊反射",
@@ -74,6 +74,14 @@ const API_MODULES = [
     summary: "纯 Zig Json、Crypto（AES/HMAC/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、Bundle 资源加载与独立打包。",
     highlights: ["Protobuf.decodeRaw", "Crypto.gunzip", "Bundle.loadDex"],
   },
+  {
+    title: "Kernel 内核桥接 (KPM)",
+    badge: "§12",
+    href: "/docs/api/kernel",
+    icon: Shield,
+    summary: "APatch splyra_bridge.kpm 内核级引擎：路径/Maps/FD/Uname 伪装、通用 Syscall 追踪拦截、无痕 COW 补丁与 ARM64 硬件断点。",
+    highlights: ["Kernel.hideMaps", "Kernel.hookSyscall", "Kernel.watchHw"],
+  },
 ];
 
 export default function ApiOverviewPage() {
@@ -83,7 +91,7 @@ export default function ApiOverviewPage() {
     <div className="max-w-4xl">
       <div className="mb-8">
         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand/30 bg-brand/10 text-brand text-xs font-mono mb-3">
-          API Reference · 11 Sections
+          API Reference · 12 Sections
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
           Splyra Lua API 参考手册

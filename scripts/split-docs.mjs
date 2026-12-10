@@ -53,7 +53,11 @@ const sec11_5 = sliceSection("### 11.5 自省、Smali 反汇编与交叉引用�
 const sec11_6 = sliceSection("### 11.6 CLI 结构化输出", "### 11.7 `Bundle` 模块");
 const sec11_7 = sliceSection("### 11.7 `Bundle` 模块", "### 11.8 独立模块 APK 打包");
 const sec11_8 = sliceSection("### 11.8 独立模块 APK 打包", "### 11.9 `Protobuf` 模块");
-const sec11_9 = sliceSection("### 11.9 `Protobuf` 模块", null);
+const sec11_9 = sliceSection("### 11.9 `Protobuf` 模块", "## 12. Kernel 模块");
+let sec12 = sliceSection("## 12. Kernel 模块", null);
+
+// Normalize raw LaTeX exponent $2^{53}$ into clean inline code for GFM rendering
+sec12 = sec12.replace(/\$2\^\{53\}\$/g, "`2^53`");
 
 function writeDoc(filePath, frontmatter, body) {
   const fm = [
@@ -89,7 +93,7 @@ writeDoc(
   path.join(OUT_API_DIR, "native.md"),
   {
     title: "Native & 内存模块",
-    description: "纯 Zig 原生引擎：Inline Hook、Attach、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存监控断点（watch）、ELF 转储（dumpModule）与 hookRegisterNatives。",
+    description: "纯 Zig 原生引擎：Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg/setReg/regs）、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存监控断点（watch）、ELF 转储（dumpModule）与 hookRegisterNatives。",
     badge: "API · Native",
   },
   [sec4, "", "---", "", sec11_4].join("\n")
@@ -155,6 +159,16 @@ writeDoc(
   [sec11Intro, "", sec11_1, "", sec11_2, "", sec11_9, "", sec11_3, "", sec11_6, "", sec11_7, "", sec11_8].join("\n")
 );
 
+writeDoc(
+  path.join(OUT_API_DIR, "kernel.md"),
+  {
+    title: "Kernel 内核桥接模块 (KPM)",
+    description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname / hideTracerPid / blockPtrace / blockSelfKill、traceSyscall / hookSyscall、无痕 COW 补丁 readMem / writeMem / patchHex / scanMem 与 ARM64 硬件断点 watchHw。",
+    badge: "API · Kernel",
+  },
+  sec12
+);
+
 let cheatText = fs.readFileSync(CHEAT_PATH, "utf8");
 cheatText = cheatText
   .replace(/`references\/api\.md`/g, "[完整 API 参考手册](/docs/api)")
@@ -164,10 +178,10 @@ writeDoc(
   OUT_CHEAT_PATH,
   {
     title: "Splyra API 一页速查表",
-    description: "高频 CLI 命令、生命周期、Java/Native/Il2Cpp/Dex/Ui/Protobuf/Bundle 速查索引，适合开发逆向时常驻标签页。",
+    description: "高频 CLI 命令、生命周期、Java/Native/Il2Cpp/Dex/Ui/Protobuf/Kernel/Bundle 速查索引，适合开发逆向时常驻标签页。",
     badge: "Cheatsheet",
   },
   cheatText.trim()
 );
 
-console.log("Successfully split updated api.md and imported cheatsheet.md into content/docs/");
+console.log("Successfully split updated api.md (including §12 Kernel) and imported cheatsheet.md into content/docs/");

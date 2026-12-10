@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Cpu, Layers, Gamepad2, SearchCode } from "lucide-react";
+import { ArrowUpRight, Cpu, Layers, Gamepad2, SearchCode, Shield } from "lucide-react";
 
 const ENGINES = [
   {
@@ -12,15 +12,32 @@ const ENGINES = [
     href: "/docs/api/native",
     icon: Cpu,
     summary:
-      "纯 Zig 驱动 ARM64 / ARM32 / x86_64 / x86。支持 Inline Hook、Attach、GOT Hook、JNI 槽位 Hook、ARM64 反汇编、内存断点与 ELF 转储。",
-    snippet: `Native.hookJni("FindClass", {
+      "纯 Zig 驱动 ARM64 / ARM32 / x86_64 / x86。支持 Inline Hook、Flutter/Dart AOT 全寄存器保全 Attach、GOT Hook、JNI Hook、ARM64 反汇编与 ELF 转储。",
+    snippet: `Native.attach(dartFnAddr, {
     onEnter = function(args, ctx)
-        ctx.name = args:cstr(1)
-    end,
-    onLeave = function(retval, ctx)
-        Log.i("[jni]", ctx.name, "->", retval:toPtr())
+        local dsp = ctx:reg("dart_sp") -- x15
+        local pp  = ctx:reg("pp")      -- x27 (Object Pool)
+        Log.i("[Dart]", tostring(dsp), tostring(pp))
     end,
 })`,
+  },
+  {
+    id: "kernel",
+    title: "Kernel 内核桥接 (KPM)",
+    module: 'require("Kernel")',
+    href: "/docs/api/kernel",
+    icon: Shield,
+    summary:
+      "基于 APatch splyra_bridge.kpm：路径/Maps/FD/Uname 伪装、通用 Syscall 追踪拦截、无痕 COW 补丁与 ARM64 硬件断点（watchHw）。",
+    snippet: `if Kernel.isAvailable() then
+    Kernel.hideMaps({ "frida", "lsposed" })
+    Kernel.hookSyscall("openat", { match = "su", skip = true, ret = -2 })
+    Kernel.watchHw(fnAddr, {
+        mode = "x",
+        once = true,
+        setRegs = { x0 = 1, pc = "lr" }, -- 零字节跳过函数体
+    }, function(ev) Log.i("[HWBP]", ev.pc, ev.hits) end)
+end`,
   },
   {
     id: "java",
@@ -29,7 +46,7 @@ const ENGINES = [
     href: "/docs/api/java",
     icon: Layers,
     summary:
-      "onPackageReady 直接 Java.use 无需 Java.perform。支持 inspect 自省、dumpViewTree、Java.choose 堆扫描、tryUseAny、callSuper 与 trace。",
+      "onPackageReady 直接 Java.use 无需 Java.perform。支持 byte[]/ByteBuffer 全模块直通、inspect 自省、dumpViewTree、Java.choose 堆扫描与 trace。",
     snippet: `local View = Java.use("android.widget.TextView")
 local setVis = View:findMethod({
     name = "setVisibility",

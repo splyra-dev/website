@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Copy, Check, Terminal, Cpu, Zap, ShieldAlert, RefreshCw } from "lucide-react";
 
-type TabId = "java" | "native" | "dex" | "page";
+type TabId = "java" | "native" | "kernel" | "dex" | "page";
 
 interface PlaygroundScenario {
   id: TabId;
@@ -70,6 +70,33 @@ const SCENARIOS: PlaygroundScenario[] = [
       { text: "[zig-engine] inline hook trampoline armed (arm64-v8a)", tone: "muted" },
       { text: "I/Splyra: onNativeInit() libtarget.so base=0x7b4e200000", tone: "lavender" },
       { text: "I/Splyra: [sig] sha256:9f81c2... -> 1 (retval replaced)", tone: "amber" },
+    ],
+  },
+  {
+    id: "kernel",
+    label: "Kernel (KPM)",
+    filename: "src/kernel_stealth.lua",
+    code: [
+      'local Kernel = require("Kernel")',
+      'local Native = require("Native")',
+      "",
+      "function onNativeInit()",
+      "    if not Kernel.isAvailable() then return end",
+      '    Kernel.hideMaps({ "frida", "lsposed" })',
+      '    Kernel.hookSyscall("openat", { match = "su", skip = true, ret = -2 })',
+      '    Native.onLoad("libtarget.so", function(mod)',
+      '        Kernel.watchHw(mod:symbol("check_sig"), {',
+      '            mode = "x", once = true, setRegs = { x0 = 1, pc = "lr" }',
+      "        })",
+      "    end)",
+      "end",
+    ],
+    highlightLines: [5, 6, 7, 9, 10],
+    logs: [
+      { text: "$ ./splyra -p com.demo.app -s src/kernel_stealth.lua", tone: "cyan" },
+      { text: "[kpm] splyra_bridge token verified (uid=10248)", tone: "muted" },
+      { text: "[kpm] armed hideMaps + openat hookSyscall + ARM64 watchHw", tone: "brand" },
+      { text: "I/Splyra: [HWBP] check_sig hit -> x0=1 pc=lr (0-byte patch)", tone: "amber" },
     ],
   },
   {
@@ -195,7 +222,7 @@ function highlightLuaLine(line: string): React.ReactNode {
   const commentPart = commentIdx >= 0 ? line.slice(commentIdx) : "";
 
   const tokenRegex =
-    /("[^"]*"|'[^']*'|\b(?:local|function|end|return|if|then|else|for|in|do|true|false|nil|and|or|not)\b|\b(?:require|Java|Native|Dex|Ui|Log|Sys|Il2Cpp|Bundle|onPackageReady|onNativeInit|onPageCreate)\b|\b\d+(?:\.\d+)?\b)/g;
+    /("[^"]*"|'[^']*'|\b(?:local|function|end|return|if|then|else|for|in|do|true|false|nil|and|or|not)\b|\b(?:require|Java|Native|Kernel|Dex|Ui|Log|Sys|Il2Cpp|Bundle|onPackageReady|onNativeInit|onPageCreate)\b|\b\d+(?:\.\d+)?\b)/g;
 
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -212,7 +239,7 @@ function highlightLuaLine(line: string): React.ReactNode {
       cls = "text-amber-200";
     } else if (/^(local|function|end|return|if|then|else|for|in|do|true|false|nil|and|or|not)$/.test(tok)) {
       cls = "text-sky-300";
-    } else if (/^(require|Java|Native|Dex|Ui|Log|Sys|Il2Cpp|Bundle|onPackageReady|onNativeInit|onPageCreate)$/.test(tok)) {
+    } else if (/^(require|Java|Native|Kernel|Dex|Ui|Log|Sys|Il2Cpp|Bundle|onPackageReady|onNativeInit|onPageCreate)$/.test(tok)) {
       cls = "text-[#F2B8E8]";
     } else if (/^\d/.test(tok)) {
       cls = "text-[#C4B5FD]";

@@ -124,6 +124,12 @@ export const DOCS_NAV: DocNavGroup[] = [
         badge: "§11",
         description: "零依赖编码加密、直连 syscall 文件系统、Bundle 资源加载与打包",
       },
+      {
+        title: "Kernel 内核桥接 (KPM)",
+        href: "/docs/api/kernel",
+        badge: "§12",
+        description: "APatch KPM 路径/Maps/FD 伪装、Syscall 追踪拦截、无痕 COW 补丁与 ARM64 硬件断点",
+      },
     ],
   },
 ];

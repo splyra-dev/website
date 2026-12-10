@@ -15,7 +15,7 @@ const CARDS = [
   {
     icon: Layers,
     title: "全栈逆向工具链开箱即用",
-    desc: "集成 Native（JNI / ARM64 反汇编 / ELF 转储）、Java（堆扫描 / 视图树）、IL2CPP、DexKit、无 Schema Protobuf 解码与零权限控件吸管。",
+    desc: "集成 Native（Flutter/Dart AOT 全寄存器保全 / JNI / ARM64 反汇编）、Java、IL2CPP、DexKit、Protobuf 与 Kernel（KPM Syscall / 硬件断点）内核桥接。",
   },
 ];
 
