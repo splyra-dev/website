@@ -1,6 +1,6 @@
 ---
 title: "Native & 内存模块"
-description: "纯 Zig 原生引擎：Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg/setReg/regs）、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存监控断点（watch）、ELF 转储（dumpModule）与 hookRegisterNatives。"
+description: "纯 Zig 原生引擎：Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg/setReg/regs）、GOT Hook、JNI 槽位 Hook（hookJni）、spoofProps 属性伪装、ARM64 反汇编（disasm）、内存监控断点（watch / watchWrite / watchRead，自动剥离 MTE/TBI 标签）、ELF 转储（dumpModule）与 hookRegisterNatives。"
 badge: "API · Native"
 ---
 ## 4. Native 模块 (`require("Native")`)
@@ -24,8 +24,9 @@ badge: "API · Native"
 
 | 函数 | 说明 | 返回值 |
 | :--- | :--- | :--- |
-| `Native.hook(target, sig, fake, [guard_libc])` | 签名式替换 Hook；`fake(orig, ...args)` 中不调 `orig` 即完全替换原函数 | `HookHandle` |
-| `Native.hook(mod_name, sym, sig, fake, [guard_libc])` | 直接指定模块名与符号名安装签名 Hook | `HookHandle` |
+| `Native.hook(target, sig, fake, [guard_libc])` | 签名式替换 Hook；`sig` 可写 C 函数原型（如 `int(int)`），内部转换为 FFI 函数指针类型；`fake(orig, ...args)` 中不调 `orig` 即完全替换原函数 | `HookHandle` |
+| `Native.hook(mod_name, sym, sig, fake, [guard_libc])` | 直接指定模块名与符号名安装签名 Hook（`sig` 使用 C 函数原型，如 `int(const char *, char *)`） | `HookHandle` |
+| `Native.spoofProps(props)` | 在当前进程 Hook Bionic `libc.so::__system_property_get`，按属性名返回自定义值；`props` 为非空 `{ [name] = value }` 字符串表，单值最多 91 字节；返回标准 `HookHandle`，可 `unhook`/随 `Splyra.reset()` 清理 | `HookHandle \| nil, err` |
 | `Native.attach(target, opts_or_fn, [guard_libc])` | 无签名 Frida 风格 Hook；`opts = { onEnter = fn(args, ctx), onLeave = fn(retval, ctx) }`，或直接传单个函数简写 `onEnter`。**原函数在全局 Lua 锁外执行**（支持 `arm64` / `x86_64`） | `HookHandle` |
 | `Native.attach(mod_name, sym, opts_or_fn, [guard_libc])` | 按模块名 + 符号名安装 `attach` | `HookHandle` |
 | `Native.gotHook(mod_name, sym, sig, fake, [guard_libc])` | 单模块 PLT/GOT Hook：仅改写目标模块自身的 `.got`/`.got.plt` 槽位，不修改目标函数 `.text` 代码段 | `HookHandle` |
@@ -36,6 +37,8 @@ badge: "API · Native"
 | `Native.call(mod_name, sym, sig, ...args)` | 按模块名 + 符号名直接调用原生函数 | 原生返回值 |
 | `Native.fn(target, sig)` / `Native.fn(mod_name, sym, sig)` | 缓存 `ffi.cast` 签名并返回可高频复用的 Lua 函数 | `function` |
 
+> **属性伪装边界**：`Native.spoofProps` 仅覆盖进程内经过 `__system_property_get` 的读取，不改内核/全局属性，也不覆盖 `__system_property_read_callback`、Java 层缓存或直接 mmap 读取 prop_area；属性值表通过 Hook 回调逐次查找，会增加属性读取开销。
+>
 > 说明：`guard_libc` 省略时自动识别目标是否位于 `libc.so`；为 `true` 时会启用线程级防递归守卫，避免日志/FFI 内部调用 `strcmp`、`fopen` 等触发死循环。在 ARM64/x86_64 Android 下，`Native.hook` 回调里调用 `orig(...)` 与 `Native.attach` 一样会自动临时释放全局 Lua 锁并在返回后恢复，避免跨线程阻塞或死锁；回调内发生的 Lua 运行时异常均会对同源高频报错自动折叠节流（前 3 次全栈输出，第 4 次起提示折叠并在 5 秒窗口内汇总计数）。
 
 ### 4.3 内存读写、权限、扫描与 Patch
@@ -64,7 +67,8 @@ badge: "API · Native"
   - `Native.scanAll("libfoo.so", "FF 03 ?? D1")`：返回模块内全部匹配 -> `Ptr[]`
   - `Native.scanMask(ptr, size, bytes, mask)`：按字节串 + 掩码（如 `"\x48\x8b\x00\x10"`, `"xx?x"`）扫描 -> `Ptr | nil`
   - `Native.disasm(addr, [countOrOpts])`（`ptr:disasm(...)`）：纯 Zig ARM64 反汇编；`opts = { count = 16, raw = false, annotate = true, stopAtRet = false, bytes = nil }`。默认输出带分支目标与符号注释的对齐文本；`raw = true` 返回 `{ addr, bytes, insn, mnemonic, operands, text, target, symbol }` 数组；传入 `bytes` 可离线反汇编任意二进制 ARM64 指令串
-  - `Native.watch(addr, [sizeOrOpts], [cb])`（`ptr:watch(...)`，**实验性**）：基于页保护 `mprotect` + `SIGSEGV` 的内存监控断点；`opts = { size = pointerSize, mode = "w"|"r"|"rw", once = false, maxHits = 0, callback }`。命中时回调 `cb({ addr, faultAddr, pc, lr, tid, hit, mode, resolved, insn })`，返回句柄支持 `:unhook()` / `:enable([bool])` / `:hits()` / `:rearm()`（自动拒绝代码页、栈邻近页与引擎内部页，共享页误触发达阈值自动熔断，并随 `Splyra.reset()` 自动还原页权限）
+  - `Native.watch(addr, [sizeOrOpts], [cb])`（`ptr:watch(...)`，**实验性**）：基于页保护 `mprotect` + `SIGSEGV` 的内存监控断点；`opts = { size = pointerSize, mode = "w"|"r"|"rw", once = false, maxHits = 0, callback | onHit }`。命中时后台线程异步派发回调 `cb({ addr, faultAddr, pc, lr, tid, hit, size, mode, backend, resolved, insn })`（会在当前 Lua 执行让出全局锁后触发）；自动剥离 ARM64 MTE/TBI 高字节标签（传入 Scudo 等 MTE 高位地址 `> 2^53` 时请用 `Native.ptr`、FFI cdata 或 `"0x..."` 字符串，勿用 `tonumber()` 以免 double 丢精度）。返回句柄支持 `:unhook()` / `:enable([bool])` / `:hits()` / `:rearm()` / `:backend()`（自动拒绝代码页、栈邻近页与引擎内部页，共享页误触发达阈值自动熔断，并随 `Splyra.reset()` 自动还原页权限）
+  - `Native.watchWrite(addr, [sizeOrOpts], [cb])` / `Native.watchRead(addr, [sizeOrOpts], [cb])`（`ptr:watchWrite(...)` / `ptr:watchRead(...)`）：统一内存读写观察点高阶路由。默认 `backend = "auto"`：当 `Kernel.isAvailable()` 且硬件观察点可用、`size ∈ {1,2,4,8}` 且对齐时优先走 `Kernel.watchHw`（`ev.backend = "kpm"`），否则自动降级至 `Native.watch` 页保护（`ev.backend = "pageguard"`）；也可传 `{ backend = "kpm" | "pageguard", callback | onHit }` 显式锁定后端，支持 ARM64 MTE/TBI 标签地址（请以 `Native.ptr` / cdata / `"0x..."` 传入），返回统一 `HookHandle`（含 `:backend()`）
 
 ### 4.4 `Ptr` 对象
 
@@ -80,7 +84,7 @@ badge: "API · Native"
   - `ptr:scan(size, pattern)`、`ptr:scanMask(size, bytes, mask)`
   - `ptr:hook(sig, fake, [guard])`、`ptr:attach(opts_or_fn, [guard])`
   - `ptr:call(sig, ...args)`、`ptr:fn(sig)`
-  - `ptr:disasm([countOrOpts])`、`ptr:watch([sizeOrOpts], [cb])`
+  - `ptr:disasm([countOrOpts])`、`ptr:watch([sizeOrOpts], [cb])`、`ptr:watchWrite([sizeOrOpts], [cb])`、`ptr:watchRead([sizeOrOpts], [cb])`
   - `ptr:hex([len=64])`（等价于 `Log.hex(ptr, len)`）
 
 ### 4.5 `Module` 对象

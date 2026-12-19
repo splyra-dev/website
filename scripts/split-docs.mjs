@@ -28,9 +28,15 @@ function sliceSection(startPrefix, endPrefix) {
   return lines.join("\n").trim();
 }
 
+function normalizeLatex(text) {
+  return text
+    .replace(/\$>\s*2\^\{53\}\$/g, "`> 2^53`")
+    .replace(/\$2\^\{53\}\$/g, "`2^53`");
+}
+
 const sec1 = sliceSection("## 1. 快速开始与脚本生命周期", "## 2. splyra 命令行工具");
 const sec3 = sliceSection("## 3. 全局函数", "## 4. Native 模块");
-const sec4 = sliceSection("## 4. Native 模块", "## 5. Log 模块");
+const sec4 = normalizeLatex(sliceSection("## 4. Native 模块", "## 5. Log 模块"));
 const sec5 = sliceSection("## 5. Log 模块", "## 6. Sys 模块");
 const sec6 = sliceSection("## 6. Sys 模块", "## 7. Il2Cpp 模块");
 const sec7 = sliceSection("## 7. Il2Cpp 模块", "## 8. Java 模块");
@@ -53,11 +59,10 @@ const sec11_5 = sliceSection("### 11.5 自省、Smali 反汇编与交叉引用�
 const sec11_6 = sliceSection("### 11.6 CLI 结构化输出", "### 11.7 `Bundle` 模块");
 const sec11_7 = sliceSection("### 11.7 `Bundle` 模块", "### 11.8 独立模块 APK 打包");
 const sec11_8 = sliceSection("### 11.8 独立模块 APK 打包", "### 11.9 `Protobuf` 模块");
-const sec11_9 = sliceSection("### 11.9 `Protobuf` 模块", "## 12. Kernel 模块");
-let sec12 = sliceSection("## 12. Kernel 模块", null);
-
-// Normalize raw LaTeX exponent $2^{53}$ into clean inline code for GFM rendering
-sec12 = sec12.replace(/\$2\^\{53\}\$/g, "`2^53`");
+const sec11_9 = sliceSection("### 11.9 `Protobuf` 模块", "### 11.10 原生插件 C ABI v1");
+const sec11_10 = sliceSection("### 11.10 原生插件 C ABI v1", "### 11.11 `Syscall` 模块");
+const sec11_11 = sliceSection("### 11.11 `Syscall` 模块", "## 12. Kernel 模块");
+const sec12 = normalizeLatex(sliceSection("## 12. Kernel 模块", null));
 
 function writeDoc(filePath, frontmatter, body) {
   const fm = [
@@ -75,7 +80,7 @@ writeDoc(
   path.join(OUT_API_DIR, "lifecycle.md"),
   {
     title: "生命周期与全局函数",
-    description: "LibXposed API 102 多阶段入口回调（onNativeInit / onPackageLoaded / onPackageReady / onPageCreate）、dump() 与全局 Splyra 会话注册表（Soft Reset / hooks / unhookAll）。",
+    description: "LibXposed API 102 多阶段入口回调（onNativeInit / onPackageLoaded / onPackageReady / onPageCreate）、dump() 与全局 Splyra 会话注册表（Soft Reset / hooks / unhookAll / runtimeMode / plugins / loadPlugin）。",
     badge: "API · Lifecycle",
   },
   [
@@ -93,7 +98,7 @@ writeDoc(
   path.join(OUT_API_DIR, "native.md"),
   {
     title: "Native & 内存模块",
-    description: "纯 Zig 原生引擎：Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg/setReg/regs）、GOT Hook、JNI 槽位 Hook（hookJni）、ARM64 反汇编（disasm）、内存监控断点（watch）、ELF 转储（dumpModule）与 hookRegisterNatives。",
+    description: "纯 Zig 原生引擎：Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg/setReg/regs）、GOT Hook、JNI 槽位 Hook（hookJni）、spoofProps 属性伪装、ARM64 反汇编（disasm）、内存监控断点（watch / watchWrite / watchRead，自动剥离 MTE/TBI 标签）、ELF 转储（dumpModule）与 hookRegisterNatives。",
     badge: "API · Native",
   },
   [sec4, "", "---", "", sec11_4].join("\n")
@@ -160,10 +165,20 @@ writeDoc(
 );
 
 writeDoc(
+  path.join(OUT_API_DIR, "syscall-plugins.md"),
+  {
+    title: "原生插件、Host Sandbox 与 Syscall",
+    description: "C ABI v1 懒加载原生插件（Emu 等）、免注入宿主本地实验室（Host Sandbox）与免 Root seccomp-bpf 用户态内联 Syscall 拦截器。",
+    badge: "API · Plugins & Syscall",
+  },
+  [sec11_10, "", "---", "", sec11_11].join("\n")
+);
+
+writeDoc(
   path.join(OUT_API_DIR, "kernel.md"),
   {
     title: "Kernel 内核桥接模块 (KPM)",
-    description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname / hideTracerPid / blockPtrace / blockSelfKill、traceSyscall / hookSyscall、无痕 COW 补丁 readMem / writeMem / patchHex / scanMem 与 ARM64 硬件断点 watchHw。",
+    description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖) 与无注入 Pure-KPM 代理模式。",
     badge: "API · Kernel",
   },
   sec12
@@ -178,10 +193,10 @@ writeDoc(
   OUT_CHEAT_PATH,
   {
     title: "Splyra API 一页速查表",
-    description: "高频 CLI 命令、生命周期、Java/Native/Il2Cpp/Dex/Ui/Protobuf/Kernel/Bundle 速查索引，适合开发逆向时常驻标签页。",
+    description: "高频 CLI 命令、生命周期、Java/Native/Il2Cpp/Dex/Ui/Protobuf/Syscall/Host Sandbox/Kernel (Pure-KPM)/Bundle 速查索引，适合开发逆向时常驻标签页。",
     badge: "Cheatsheet",
   },
   cheatText.trim()
 );
 
-console.log("Successfully split updated api.md (including §12 Kernel) and imported cheatsheet.md into content/docs/");
+console.log("Successfully split updated api.md (10 API modules including Syscall/Plugins & Pure-KPM) and imported cheatsheet.md into content/docs/");

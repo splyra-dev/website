@@ -19,7 +19,7 @@ const QUICK_CARDS = [
   },
   {
     title: "完整 API 参考手册",
-    desc: "Native、Java、Il2Cpp、DexKit、Ui、Bundle 等 11 大章节原生参考文档。",
+    desc: "Native、Java、Il2Cpp、DexKit、Ui、Syscall、原生插件与 Kernel / Pure-KPM 等 12 大章节原生参考文档。",
     href: "/docs/api",
     icon: BookOpen,
     accent: "text-signal-cyan border-signal-cyan/30 bg-signal-cyan/10",

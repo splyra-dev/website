@@ -233,6 +233,8 @@ Native.attach("libc.so", "strcmp", {
 Native.gotHook("libtarget.so", "strlen", sig, fake)   -- 只改 .got
 Native.hooks()                                        -- 枚举活跃 hook
 Native.resolve(addr)                                  -- 地址反查模块/符号
+local props = Native.spoofProps({ ["ro.build.version.release"] = "99" })
+-- 仅拦截当前进程 Bionic __system_property_get；props:unhook() 恢复
 ```
 
 ## Ptr
@@ -422,6 +424,10 @@ Sys.lastError()                 -- 启动期脚本报错
 ```lua
 dump(value)                     -- 美化打印（循环引用安全）
 print(...)                      -- 输出到 Splyra tag + REPL 缓冲
+Splyra.runtimeMode()            -- "inject" | "sandbox"（宿主本地实验室模式）
+Splyra.plugins()                -- 列出原生插件状态 (Emu / Ebpf / Trace / 自定义 .so)
+Splyra.loadPlugin(name, [path]) -- 显式加载 C ABI v1 插件；缺失时返回 isAvailable()==false 桩表
+-- CLI 插件管理: ./splyra plugin list | ./splyra plugin install emu|<path.so|zip> | ./splyra plugin remove emu
 ```
 
 ## 脚本骨架
@@ -470,6 +476,10 @@ local wh = Native.watch(dataPtr, { size = 4, mode = "w" }, function(ev)
     print(string.format("hit#%d pc=%s (%s)", ev.hit, tostring(ev.pc), ev.insn or ""))
 end)
 wh:hits(); wh:unhook()
+local ww = Native.watchWrite(dataPtr, { size = 4, backend = "auto" }, cb) -- 优先 KPM watchHw，不可用自动降级 pageguard
+local Syscall = require("Syscall")                 -- 免 Root/非 KPM seccomp-bpf + SIGSYS 拦内联 svc #0
+local sh = Syscall.hook("openat", function(ctx) if (ctx:argStr(1) or ""):find("frida") then return -2 end return ctx:proceed() end)
+Syscall.hidePath("magisk"); Syscall.raw(56, -100, "/data/local/tmp/ok", 0, 0)
 
 -- ffi 分配的可写内存：用 cast 转指针，直接 Native.ptr(buf) 会报 invalid pointer/address
 local ffi = require("ffi")
@@ -505,6 +515,25 @@ Kernel.writeMem(addr, data, [{ pid, force }])    -- 无痕内存写 + flush_icac
 Kernel.patchBytes(addr, "\x1f\x20\x03\xd5")      -- 无痕 COW 原始二进制补丁（写 16 进制文本请用 patchHex(addr, "1F 20 03 D5")）
 Kernel.patchHex(addr, "1F 20 03 D5")             -- 无痕 COW 十六进制补丁（同样提供 nop/retBool/retInt）
 Kernel.scanMem("libfoo.so", "FD 7B ?? A9", { limit = 64 }) -- FOLL_FORCE 扫描（未指定 perms 时含 ---p 段）
-Kernel.watchHw(addr, { mode="x"|"w"|"r"|"rw", size=4, once=true, setRegs={x0=1,pc="lr"} }, cb)
+Kernel.watchHw(addr, { mode="x"|"w"|"r"|"rw", size=4, allThreads=true, once=true, setRegs={x0=1,pc="lr"} }, cb)
+-- allThreads 会枚举 /proc/self/task 存量 TID；枚举失败/空结果返回 nil, err 并回滚
 Kernel.listRules() / Kernel.clear([{ allUid = true }])
+
+-- 无注入 Pure-KPM 代理自省 (v0.9.0+, 宿主 Sandbox 内跨 UID 控制目标进程)
+-- CLI: ./splyra kpm status | attach -p <pkg> --launch | eval -p <pkg> "..." | run -p <pkg> -s <file> | detach
+Kernel.target() / Kernel.setTargetPid(pid)       -- 查询或切换默认目标 PID (readMem/watchHw/vmas 自动继承)
+Kernel.pid([pkg]) / Kernel.pids([pkg]) / Kernel.waitProcess([pkg], [timeoutMs])
+Kernel.vmas([pid]) / Kernel.modules([pid])       -- 宿主 Root 读 /proc/<pid>/maps (目标内零 syscall)
+local m = assert(Kernel.waitModule("libtarget.so", 10000)) -- 等待模块加载; mod:symbol() 远程读 ELF64 导出表
+local fn = assert(m:symbol("check_sig"))
+Kernel.retBool(fn, true)                         -- 无痕 COW 跨进程篡改，无需注入任何 .so / 无需 LSPosed
 ```
+
+## 可直接运行的示例脚本
+
+```text
+references/examples/kpm_recipes.lua     -- KPM/Kernel：诊断、反检测、trace/hook、setArgs、补丁、硬件断点、内存读写
+references/examples/syscall_recipes.lua -- Syscall：hidePath、回调/数值过滤、raw、HookHandle 切换、watchWrite 路由
+```
+
+运行方式：`./splyra eval -p <pkg> -f references/examples/<file>.lua`（在 skill 包目录内）。

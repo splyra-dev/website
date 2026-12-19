@@ -56,11 +56,14 @@
   - [11.7 `Bundle` 模块 (`require("Bundle")`) 与多文件 `.sly` 项目](#117-bundle-模块-requirebundle-与多文件-sly-项目)
   - [11.8 独立模块 APK 打包 (`./splyra build`)](#118-独立模块-apk-打包-splyra-build)
   - [11.9 `Protobuf` 模块 (`require("Protobuf")`)](#119-protobuf-模块-requireprotobuf)
+  - [11.10 原生插件 C ABI v1 与宿主实验室 (`Host Sandbox`)](#1110-原生插件-c-abi-v1-与宿主实验室-host-sandbox)
+  - [11.11 `Syscall` 模块 (`seccomp-bpf` 用户态内联 syscall 拦截)](#1111-syscall-模块-seccomp-bpf-用户态内联-syscall-拦截)
 - [12. Kernel 模块 (`require("Kernel")`)](#12-kernel-模块-requirekernel)
   - [12.1 授权握手、生命周期隔离与适用前置](#121-授权握手生命周期隔离与适用前置)
   - [12.2 文件路径伪装、Maps 过滤与反反调试策略](#122-文件路径伪装maps-过滤与反反调试策略)
   - [12.3 通用 Syscall 追踪/拦截引擎与 RingBuffer 监控](#123-通用-syscall-追踪拦截引擎与-ringbuffer-监控)
   - [12.4 无痕内存读写与 ARM64 硬件断点](#124-无痕内存读写与-arm64-硬件断点)
+  - [12.5 无注入 Pure-KPM 代理模式与远程自省](#125-无注入-pure-kpm-代理模式与远程自省)
 
 ---
 
@@ -214,7 +217,10 @@ print(s)
 - `Splyra.hooks() -> table[]`：列出所有活跃条目（`{ id, kind, target, enabled }`）
 - `Splyra.unhookAll() -> integer`：永久摘除所有活跃 Hook 并返回数量
 - `Splyra.onReset(fn)`：注册自定义清理函数（在下次 `Soft Reset` 时优先执行）
-- `Splyra.reset() -> { hooks, patches, overlays, onLoads }`：执行一次 **Soft Reset**（取消挂起 `Sys.async`、`Native` `onLoad` 监听、全部活跃 Hook、已应用 `MemoryPatch`、打开中的 `Ui.Overlay`、用户模块缓存与生命周期回调）
+- `Splyra.reset() -> { hooks, patches, overlays, onLoads }`：执行一次 **Soft Reset**（取消挂起 `Sys.async`、`Native` `onLoad` 监听、全部活跃 Hook、已应用 `MemoryPatch`、打开中的 `Ui.Overlay`、用户模块缓存与生命周期回调，并按注册逆序触发外部插件 `register_reset_cb`）
+- `Splyra.runtimeMode() -> "inject" | "sandbox"`：返回当前运行时模式（注入目标进程为 `"inject"`，宿主本地实验室为 `"sandbox"`）
+- `Splyra.plugins() -> SplyraPluginInfo[]`：列出预置及已加载的原生插件信息（`moduleName`, `pluginId`, `version`, `abiVersion`, `loaded`, `available`, `installed`, `source`, `path`, `error`）
+- `Splyra.loadPlugin(modName, [explicitPath]) -> table`：按模块名（如 `"Emu"` / `"Dummy"`）或显式 `.so` 路径懒加载原生 C ABI 插件；未安装或加载失败时返回安全降级桩表（`mod.isAvailable() == false`）
 - `Splyra.reloadScript(code, [chunkName])` / `Splyra.reloadProject(filesTbl, [entry])`：`splyra watch` 底层调用的增量热重载原语
 
 ---
@@ -240,8 +246,9 @@ print(s)
 
 | 函数 | 说明 | 返回值 |
 | :--- | :--- | :--- |
-| `Native.hook(target, sig, fake, [guard_libc])` | 签名式替换 Hook；`fake(orig, ...args)` 中不调 `orig` 即完全替换原函数 | `HookHandle` |
-| `Native.hook(mod_name, sym, sig, fake, [guard_libc])` | 直接指定模块名与符号名安装签名 Hook | `HookHandle` |
+| `Native.hook(target, sig, fake, [guard_libc])` | 签名式替换 Hook；`sig` 可写 C 函数原型（如 `int(int)`），内部转换为 FFI 函数指针类型；`fake(orig, ...args)` 中不调 `orig` 即完全替换原函数 | `HookHandle` |
+| `Native.hook(mod_name, sym, sig, fake, [guard_libc])` | 直接指定模块名与符号名安装签名 Hook（`sig` 使用 C 函数原型，如 `int(const char *, char *)`） | `HookHandle` |
+| `Native.spoofProps(props)` | 在当前进程 Hook Bionic `libc.so::__system_property_get`，按属性名返回自定义值；`props` 为非空 `{ [name] = value }` 字符串表，单值最多 91 字节；返回标准 `HookHandle`，可 `unhook`/随 `Splyra.reset()` 清理 | `HookHandle \| nil, err` |
 | `Native.attach(target, opts_or_fn, [guard_libc])` | 无签名 Frida 风格 Hook；`opts = { onEnter = fn(args, ctx), onLeave = fn(retval, ctx) }`，或直接传单个函数简写 `onEnter`。**原函数在全局 Lua 锁外执行**（支持 `arm64` / `x86_64`） | `HookHandle` |
 | `Native.attach(mod_name, sym, opts_or_fn, [guard_libc])` | 按模块名 + 符号名安装 `attach` | `HookHandle` |
 | `Native.gotHook(mod_name, sym, sig, fake, [guard_libc])` | 单模块 PLT/GOT Hook：仅改写目标模块自身的 `.got`/`.got.plt` 槽位，不修改目标函数 `.text` 代码段 | `HookHandle` |
@@ -252,6 +259,8 @@ print(s)
 | `Native.call(mod_name, sym, sig, ...args)` | 按模块名 + 符号名直接调用原生函数 | 原生返回值 |
 | `Native.fn(target, sig)` / `Native.fn(mod_name, sym, sig)` | 缓存 `ffi.cast` 签名并返回可高频复用的 Lua 函数 | `function` |
 
+> **属性伪装边界**：`Native.spoofProps` 仅覆盖进程内经过 `__system_property_get` 的读取，不改内核/全局属性，也不覆盖 `__system_property_read_callback`、Java 层缓存或直接 mmap 读取 prop_area；属性值表通过 Hook 回调逐次查找，会增加属性读取开销。
+>
 > 说明：`guard_libc` 省略时自动识别目标是否位于 `libc.so`；为 `true` 时会启用线程级防递归守卫，避免日志/FFI 内部调用 `strcmp`、`fopen` 等触发死循环。在 ARM64/x86_64 Android 下，`Native.hook` 回调里调用 `orig(...)` 与 `Native.attach` 一样会自动临时释放全局 Lua 锁并在返回后恢复，避免跨线程阻塞或死锁；回调内发生的 Lua 运行时异常均会对同源高频报错自动折叠节流（前 3 次全栈输出，第 4 次起提示折叠并在 5 秒窗口内汇总计数）。
 
 ### 4.3 内存读写、权限、扫描与 Patch
@@ -280,7 +289,8 @@ print(s)
   - `Native.scanAll("libfoo.so", "FF 03 ?? D1")`：返回模块内全部匹配 -> `Ptr[]`
   - `Native.scanMask(ptr, size, bytes, mask)`：按字节串 + 掩码（如 `"\x48\x8b\x00\x10"`, `"xx?x"`）扫描 -> `Ptr | nil`
   - `Native.disasm(addr, [countOrOpts])`（`ptr:disasm(...)`）：纯 Zig ARM64 反汇编；`opts = { count = 16, raw = false, annotate = true, stopAtRet = false, bytes = nil }`。默认输出带分支目标与符号注释的对齐文本；`raw = true` 返回 `{ addr, bytes, insn, mnemonic, operands, text, target, symbol }` 数组；传入 `bytes` 可离线反汇编任意二进制 ARM64 指令串
-  - `Native.watch(addr, [sizeOrOpts], [cb])`（`ptr:watch(...)`，**实验性**）：基于页保护 `mprotect` + `SIGSEGV` 的内存监控断点；`opts = { size = pointerSize, mode = "w"|"r"|"rw", once = false, maxHits = 0, callback }`。命中时回调 `cb({ addr, faultAddr, pc, lr, tid, hit, mode, resolved, insn })`，返回句柄支持 `:unhook()` / `:enable([bool])` / `:hits()` / `:rearm()`（自动拒绝代码页、栈邻近页与引擎内部页，共享页误触发达阈值自动熔断，并随 `Splyra.reset()` 自动还原页权限）
+  - `Native.watch(addr, [sizeOrOpts], [cb])`（`ptr:watch(...)`，**实验性**）：基于页保护 `mprotect` + `SIGSEGV` 的内存监控断点；`opts = { size = pointerSize, mode = "w"|"r"|"rw", once = false, maxHits = 0, callback | onHit }`。命中时后台线程异步派发回调 `cb({ addr, faultAddr, pc, lr, tid, hit, size, mode, backend, resolved, insn })`（会在当前 Lua 执行让出全局锁后触发）；自动剥离 ARM64 MTE/TBI 高字节标签（传入 Scudo 等 MTE 高位地址 $> 2^{53}$ 时请用 `Native.ptr`、FFI cdata 或 `"0x..."` 字符串，勿用 `tonumber()` 以免 double 丢精度）。返回句柄支持 `:unhook()` / `:enable([bool])` / `:hits()` / `:rearm()` / `:backend()`（自动拒绝代码页、栈邻近页与引擎内部页，共享页误触发达阈值自动熔断，并随 `Splyra.reset()` 自动还原页权限）
+  - `Native.watchWrite(addr, [sizeOrOpts], [cb])` / `Native.watchRead(addr, [sizeOrOpts], [cb])`（`ptr:watchWrite(...)` / `ptr:watchRead(...)`）：统一内存读写观察点高阶路由。默认 `backend = "auto"`：当 `Kernel.isAvailable()` 且硬件观察点可用、`size ∈ {1,2,4,8}` 且对齐时优先走 `Kernel.watchHw`（`ev.backend = "kpm"`），否则自动降级至 `Native.watch` 页保护（`ev.backend = "pageguard"`）；也可传 `{ backend = "kpm" | "pageguard", callback | onHit }` 显式锁定后端，支持 ARM64 MTE/TBI 标签地址（请以 `Native.ptr` / cdata / `"0x..."` 传入），返回统一 `HookHandle`（含 `:backend()`）
 
 ### 4.4 `Ptr` 对象
 
@@ -296,7 +306,7 @@ print(s)
   - `ptr:scan(size, pattern)`、`ptr:scanMask(size, bytes, mask)`
   - `ptr:hook(sig, fake, [guard])`、`ptr:attach(opts_or_fn, [guard])`
   - `ptr:call(sig, ...args)`、`ptr:fn(sig)`
-  - `ptr:disasm([countOrOpts])`、`ptr:watch([sizeOrOpts], [cb])`
+  - `ptr:disasm([countOrOpts])`、`ptr:watch([sizeOrOpts], [cb])`、`ptr:watchWrite([sizeOrOpts], [cb])`、`ptr:watchRead([sizeOrOpts], [cb])`
   - `ptr:hex([len=64])`（等价于 `Log.hex(ptr, len)`）
 
 ### 4.5 `Module` 对象
@@ -1210,6 +1220,58 @@ if Protobuf.isProtobuf(plain) then
 end
 ```
 
+### 11.10 原生插件 C ABI v1 与宿主实验室 (`Host Sandbox`)
+
+为了让重型扩展能力（`Emu` / `Ebpf` / `Trace` 等）在独立仓库编译并按需接入而**不重复链接 LuaJIT**，Splyra 提供稳定 C99 ABI（`splyra_plugin.h`，`SPLYRA_PLUGIN_ABI_VERSION = 1`）：
+
+- **懒加载与安全降级**：引擎在 `package.preload` 注册常见插件（`"Emu"`、`"Ebpf"`、`"Trace"`），首次 `require("<Name>")` 时按「用户导入目录 (`files/plugins/<abi>/libsplyra_<mod>.so`) → 包内捆绑 `.sly` libs → App `nativeLibraryDir`」顺序 `dlopen(..., RTLD_LOCAL | RTLD_NOW)` 并调用 `splyra_plugin_init(L, host, mod_name)`。若未安装 `.so`，返回一个降级桩表（`isAvailable()` 返回 `false`，任意方法调用返回 `nil, "plugin '<name>' not installed"`），绝不抛出崩溃。
+- **插件生命周期与句柄集成**：插件通过 `SplyraHostApi` 共享宿主 `lua_*`、`log_msg`、`lock_lua/unlock_lua`、`push_ptr/try_read_ptr`、`try_read_bytes/free_bytes`、`register_reset_cb` 与 `register_handle`，在 `Splyra.reset()` 时自动逆序触发插件重置回调。
+- **Host Sandbox（宿主本地实验室）**：在项目 `splyra.json` 中配置 `"mode": "sandbox"`（或在「新建项目」选择「本地实验室 / Host Sandbox」模板，或在编辑器右上菜单选择「本地沙箱运行」），即可直接在 Splyra 宿主进程内执行 Lua 脚本与 REPL 表达式（`runtimeMode() == "sandbox"`）。该模式**不依赖 LSPosed 或目标应用进程**，开放 `Sys`/`Log`/`Json`/`Crypto`/`Fs`/`Protobuf`/`Bundle`/`Kernel` 与原生插件模块，并自动向当前宿主 UID 签发 KPM Token（若 Root + `splyra_bridge.kpm` 可用）。
+
+- **插件管理（App 页面 & CLI）**：
+  - **App 内管理**：进入「设置 → 原生插件」，在独立管理页查看 `ABI v1` 兼容状态与已安装插件（含版本与来源），未安装 `Emu` 等官方扩展时可一键跳转对应 GitHub Releases 页面下载，并直接导入 `.so` 或含 `.so` 的 `.zip` 发行包。
+  - **CLI 管理**：`./splyra plugin list` 列出设备端已安装插件及官方扩展；`./splyra plugin install emu`（自动从 `splyra-dev/splyra-emu` Releases 下载校验并推送安装，亦支持传入本地 `.so` / `.zip` 路径）；`./splyra plugin remove emu` 移除已导入插件。
+- **官方 `Emu` 插件 (`splyra-emu`)**：独立以 `libsplyra_emu.so` 外部导入分发（基于 Unicorn ARM64），免目标注入即可在 Host Sandbox 中模拟运行 `.so`：支持 `Emu.new("arm64")`、`alloc`/`map`/`read`/`write`/`reg`/`setReg`/`run`、`loadElf`/`loadElfFile`、`stubImport`（固定返回或 Lua 回调）、`symbol`/`call`。详细 API 与发布包见 `splyra-dev/splyra-emu`（`Stage 4` 稳定并打 tag 后主仓将同步 `Emu` 类型存根）。
+
+```lua
+local Emu = require("Emu")
+print("mode=", Splyra.runtimeMode(), "emu=", Emu.isAvailable())
+for _, p in ipairs(Splyra.plugins()) do
+    print(p.moduleName, p.installed, p.version, p.source)
+end
+```
+
+### 11.11 `Syscall` 模块 (`seccomp-bpf` 用户态内联 syscall 拦截)
+
+面向 **Magisk / 原版 KernelSU / 免 Root** 环境（无需 KPM 或 `ptrace`），内置基于 `seccomp-bpf` (`SECCOMP_RET_TRAP`) + `SIGSYS` + 固定地址白名单跳板 `splyraRawSyscall6` 的轻量用户态内联 `svc #0` 拦截器（当前支持 `arm64-v8a` Android）：
+
+| API | 说明 | 返回值 |
+| :--- | :--- | :--- |
+| `Syscall.isSupported()` / `Syscall.tsyncUsed()` | 检查当前架构是否支持 `seccomp-bpf` 拦截，以及是否已通过 `SECCOMP_FILTER_FLAG_TSYNC` 同步全线程 | `boolean` |
+| `Syscall.hook(nrOrName, cbOrOpts, [cb])` | 拦截指定系统调用号或名称（如 `"openat"`, `"faccessat"`, `"newfstatat"`, `"statx"`, `"readlinkat"`, `"ptrace"`, `"uname"`）。支持函数回调 `cb(ctx)`（opts 表支持 `callback` / `onEnter` / `onHit` 别名）或无锁声明式表 `{ strArg = 1, match = "frida", matchArg, matchVal, skip = true, ret = -2 }` | `handle \| nil, err` |
+| `Syscall.hidePath(pattern, [ret=-2])` | 快捷在 `openat`/`faccessat`/`newfstatat`/`statx`/`readlinkat` 上挂载无锁声明式路径隐藏规则 | `handle \| nil, err` |
+| `Syscall.hooks()` / `Syscall.clear()` | 查询当前活跃规则（含 `slot`, `nr`, `enabled`, `hits`, `match`）或清空全部规则（`Splyra.reset()` 自动清理） | `table[]` / `integer` |
+| `Syscall.raw(nrOrName, [a0..a5])` | 通过固定白名单 `svc #0` 跳板直接发起系统调用，绕过 `Syscall.hook` 规则且不递归触发 `SIGSYS` | `integer` |
+
+- **`SyscallCtx` 方法（0 起始寄存器约定）**：`ctx:nr()`、`ctx:arg(i)`、`ctx:argPtr(i)`、`ctx:setArg(i, v)`、`ctx:argStr(i)`、`ctx:pc()`、`ctx:lr()`、`ctx:sp()`、`ctx:proceed()`（在放行真实 syscall 时临时释放全局 Lua 锁）。回调返回整数则直接跳过原调用并以该值作为返回；声明式规则直接在 `SIGSYS` 信号处理器内无锁完成过滤与返回，不进入 Lua VM。
+- **句柄方法**：均实现统一 `HookHandle`（`:enable([bool])`、`:isEnabled()`、`:unhook()`、`:isUnhooked()`、`:hits()`）。
+
+```lua
+local Syscall = require("Syscall")
+if Syscall.isSupported() then
+    -- 1) 声明式无锁拦截（高吞吐，不进 Lua VM）
+    local h1 = assert(Syscall.hidePath("magisk_probe"))
+    -- 2) 函数回调：查看路径，命中返回 -2 (-ENOENT)，其余走白名单 svc 放行
+    local h2 = assert(Syscall.hook(Syscall.NR_OPENAT, function(ctx)
+        local path = ctx:argStr(1)
+        if path and path:find("secret_probe", 1, true) then
+            return -2
+        end
+        return ctx:proceed()
+    end))
+end
+```
+
 ---
 
 ## 12. Kernel 模块 (`require("Kernel")`)
@@ -1226,7 +1288,7 @@ end
   - `Kernel` 可与 `Native` / `Java` / `Ui.HookSwitch` 自由搭配使用：`ev.pc` / `ev.lr` 可直接传入 `Native.resolve()`，全部规则句柄与 `Kernel.patch*`/`nop`/`retBool`/`retInt` 补丁句柄均兼容 `Ui.HookSwitch`（同一地址避免同时混用 `Native.patchHex` 与 `Kernel.patch*` / `Kernel.writeMem`）。
 - **多应用并发与内核资源上限**：KPM 按 `uid + owner_tgid` 隔离，**支持多个目标应用同时启动运行**；全局静态槽位池上限如下：
   - 并发授权会话：最多 **16** 个不同 UID（`MAX_SESSIONS`）；并发异步事件 RingBuffer：最多 **8** 个进程（`MAX_EVENT_RINGS`，每环容量 **512** 条、`pollEvents` 单次上限 **64** 条、`str` 最长 **255** 字节保留尾部）；
-  - 全局规则池：`hidePath` **64** 条、`redirectPath` **32** 条、`hideMaps` **32** 条、`hideFd` **32** 条、`spoofUname` **16** 条、策略 **32** 项、`traceSyscall`/`hookSyscall` **64** 条、`watchHw` **16** 槽位（单线程受 ARM64 硬件调试寄存器限制约 4 执行断点 + 4 观察点）、单次 `readMem`/`writeMem` 上限 **256 KiB**、`setRegs` 单条最多 **4** 个寄存器。
+  - 全局规则池：`hidePath` **64** 条、`redirectPath` **32** 条、`hideMaps` **32** 条、`hideFd` **32** 条、`spoofUname` **16** 条、策略 **32** 项、`traceSyscall`/`hookSyscall` **64** 条、`watchHw` 每进程 **16** 条规则 / 全局 **256** 个线程绑定（单线程受 ARM64 硬件调试寄存器限制约 4 执行断点 + 4 观察点）、单次 `readMem`/`writeMem` 上限 **256 KiB**、`setRegs` 单条最多 **4** 个寄存器。
 - **独立打包模块（Standalone APK）降级行为**：独立 Xposed 模块默认不注入 KPM Token，但 `require("Kernel")` 不会抛错：`Kernel.isAvailable()` 返回 `false`，其余 `Kernel.*` 接口优雅返回 `(nil, "Kernel session token not set ...")` 而不会崩溃。请务必先判断 `if Kernel.isAvailable() then ... end`，不要在未检测时直接 `assert(...)`，即可让同一份脚本兼容独立模块与调试环境。
 
 | API | 说明 | 返回值 |
@@ -1266,11 +1328,14 @@ end
 | :--- | :--- | :--- |
 | `Kernel.syscallNr(name)` / `Kernel.syscallName(nr)` | 常用 ARM64 系统调用名与编号互转 | `integer \| nil` / `string \| nil` |
 | `Kernel.traceSyscall(nrOrNames, [cb], [opts])` | 异步 RingBuffer 追踪指定或一组 Syscall（直接捕获内联 `svc #0`）；支持同号挂载多条独立过滤/追踪规则；`opts = { match, strArg, matchArg, matchVal, scope? }` | `handle \| nil, err` |
-| `Kernel.hookSyscall(nrOrName, opts)` | 通用声明式 Syscall 拦截/篡改；`opts = { match, strArg, matchArg, matchVal, skip, ret, setRet, trace, onMatch, scope? }`；支持 `AT_FDCWD = -100` 等有符号 32 位负值 `matchVal` 匹配 | `handle \| nil, err` |
+| `Kernel.hookSyscall(nrOrName, opts)` | 通用声明式 Syscall 拦截/篡改；`opts = { match, strArg, matchArg, matchVal, setArgs, skip, ret, setRet, trace, onMatch, scope? }`；`setArgs` 可按 0 起始寄存器索引静态替换 `x0..x5`，且可单独使用而不产生事件；支持 `AT_FDCWD = -100` 等有符号 32 位负值 `matchVal` 匹配 | `handle \| nil, err` |
+| `Kernel.traceNet([callback], [opts])` | 组合追踪 `socket` / `connect` / `sendto` / `recvfrom`；回调收到原始 syscall 事件及 `x0..x5`，不自动解析/复制 sockaddr 或网络负载。支持 `matchArg`/`matchVal` 数值过滤；显式传入 `match` 或 `strArg` 会返回说明性错误（这四个 syscall 没有可安全作为 C 字符串读取的默认参数） | `handle \| nil, err` |
+| `Kernel.redirectConnect(fd, sockaddrPtr, sockaddrLen)` | 对指定 fd 的 `connect` 静态替换 sockaddr 指针与长度；缓冲区必须是当前目标进程内有效且在规则存活期内稳定的地址（可由 LuaJIT FFI 持有），不会复制地址内容 | `handle \| nil, err` |
 | `Kernel.pollEvents([maxCount])` | 非阻塞拉取当前进程 RingBuffer 事件数组。省略或传 `nil` 默认拉取最多 `64` 条；传参必须为 `1..64` 的有限整数，非法/越界返回 `nil, err` | `Event[] \| nil, err` |
 | `Kernel.ringStats()` | 查询当前进程与 UID 持久事件 RingBuffer 的状态 `{ dropped, pending, capacity }`（容量固定 `512`） | `table \| nil, err` |
 
-- **多规则叠加语义**：同一 `nr` 下挂载多条 `traceSyscall` / `hookSyscall` 规则时，所有匹配当前请求的规则都会按槽位顺序逐一评估并累计 `hits`；其中每条开启 `trace` / `onMatch` 的匹配规则都会独立投递事件，不会因首条规则提前中断（即使同号同时存在 `skip = true` 与仅追踪规则）。
+- **网络 API 边界**：`traceNet` 当前只做四类 syscall 的异步原始参数观测，可用 `matchArg`/`matchVal` 数值过滤；由于这些 syscall 的参数是整数、指针或二进制缓冲区，显式传入 `match` 或 `strArg` 会返回说明性错误（需要字符串过滤时请改用 `traceSyscall` 选择具有 C 字符串参数的 syscall）。不缓存/解码 sockaddr，也不捕获数据包负载；`redirectConnect` 只替换 `connect` 的 sockaddr 指针/长度，调用方必须提供目标进程内持续有效的结构体缓冲区。它不是通用 socket 层代理，也不支持自动 DNS/IPv4/IPv6 构造。
+- **参数改写与多规则语义**：`hookSyscall(..., { setArgs = { [0] = value, [1] = value } })` 在 syscall 原函数执行前改写 ARM64 `x0..x5`；键为 0 起始参数索引，值可为整数、`Ptr`、或十进制/`0x` 字符串。仅对静态值生效，**不会同步调用 Lua**；字符串/结构体指针指向的数据不会自动复制或改写。多个匹配规则按规则槽位顺序应用，同一参数由最后一条设置该参数的规则获胜。`setArgs` 可作为唯一动作注册；除非另外设置 `trace = true` 或 `onMatch`，纯改写规则不会写入事件。它使用新增 ABI 命令 26，旧命令 12 的布局不变；旧 KPM 不支持此能力时会返回错误。同一 `nr` 下挂载多条规则时，所有匹配规则都会累计 `hits`；每条启用 `trace` / `onMatch` 的规则独立投递事件。
 - **`Event` 结构字段**：`seq`、`tsNs`、`ruleId`、`kind`（`"trace"` / `"hook"`）、`nr`、`name`、`uid`、`tgid`、`tid`、`args`（1 起始数组 `[1]..[6]`）、`regs`（按名访问 `{ x0..x5, sp, lr, pc }`）、`pc`（`Ptr`，`svc #0` 后返回地址，可直接传给 `Native.resolve(ev.pc)` 溯源暗桩偏移）、`lr`（`Ptr`）、`sp`（`Ptr`）、`ret`、`skipped`、`hasRet`、`str`（可选，最长 255 字节，超长路径自动保留 `...` 结尾文件名）。注：`matchArg` / `strArg` 传参为 **0 起始**（`0..5` 对应 `x0..x5`），`ev.args` 为 Lua **1 起始**（`[1]..[6]`），推荐优先读取 `ev.regs.x0..x5` 避免混淆。
 - **句柄切换与开关联动**：`traceSyscall` / `hookSyscall` / `watchHw` 返回句柄同样实现 `:enable([bool])`、`:isEnabled()`、`:unhook()`、`:isUnhooked()`；其中 `:enable(false)` 临时静音但不释放规则槽位，适合直接绑定 `Ui.HookSwitch`。
 
@@ -1298,6 +1363,13 @@ function onNativeInit()
 
     Kernel.hookSyscall("openat", { match = "su", skip = true, ret = -2 })
 
+    -- 网络追踪会返回原始寄存器参数；sockaddr 指针只在原 syscall 时有效，建议即时 Kernel.readMem
+    Kernel.traceNet(function(ev)
+        print("net syscall", ev.name, ev.args[1], ev.args[2], ev.args[3])
+    end)
+    -- 静态改写数值/指针参数；如需替换字符串内容，须另行准备目标进程可读的缓冲区
+    -- Kernel.hookSyscall("openat", { match = "su", setArgs = { [0] = -100 } })
+
     -- 3) 监控异步 RingBuffer 积压与丢包
     local st = Kernel.ringStats()
     if st and st.dropped > 0 then
@@ -1317,14 +1389,14 @@ end
 | `Kernel.patchBytes(addr, bytes, [opts])` / `Kernel.patchHex(addr, hexStr, [opts])` | 基于 `readMem` 备份原字节 + `writeMem(force=true)` COW 写入的无痕热补丁语法糖（`1..64` 字节，`opts = { pid, force = true, apply = true }`）。**注意区分格式**：`patchBytes` 接收**原始二进制字节**（如 `"\x1f\x20\x03\xd5"` / `byte[]`；若传 `"4142"` 会按 ASCII 写入），十六进制文本请用 `patchHex(addr, "1F 20 03 D5")`；返回句柄同时实现 `MemoryPatch`（`:modify()`/`:restore()`/`:isApplied()`）与 `HookHandle`（`:enable([bool])`/`:isEnabled()`/`:unhook()`/`Splyra.reset()` 自动还原）（`v0.7.0+`） | `patch \| nil, err` |
 | `Kernel.nop(addr, [count=1], [opts])` / `Kernel.retBool(addr, [val=true], [opts])` / `Kernel.retInt(addr, val, [opts])` | 常用 ARM64 无痕 COW 补丁快捷构造器：`nop`（`1..16` 条）、`retBool`、`retInt`（32 位整数），均不触发 `mprotect` 且兼容 `Ui.HookSwitch` 与 `Splyra.reset()` 自动还原（`v0.7.0+`） | `patch \| nil, err` |
 | `Kernel.scanMem(pattern, [opts])` / `Kernel.scanMem(moduleName, pattern, [opts])` | 基于内核 `FOLL_FORCE` 页表读取的 IDA 通配符扫描器（支持 `??`/`?`，最长 128 字节）；`opts = { module, start, endAddr, size, perms, pid, limit = 64 }`（`limit` 上限 1024）。未指定 `perms` 时连同 `---p` 保护段一并扫描且跳过未映射空洞不崩溃（`v0.7.0+`） | `Ptr[] \| nil, err` |
-| `Kernel.watchHw(addr, [opts], [cb])` | 安装 ARM64 硬件断点/观察点并自动完成单步重装；`opts = { mode = "x"\|"w"\|"r"\|"rw", size = 1\|2\|4\|8, tid = 0, once = false, setRegs = { x0 = ..., pc = "lr" }, setReg, onHit }` | `handle \| nil, err` |
+| `Kernel.watchHw(addr, [opts], [cb])` | 安装 ARM64 硬件断点/观察点并自动完成单步重装；`opts = { mode = "x"\|"w"\|"r"\|"rw", size = 1\|2\|4\|8, tid = 0, allThreads = false, once = false, setRegs = { x0 = ..., pc = "lr" }, setReg, onHit }` | `handle \| nil, err` |
 
 - **约束与自动多槽位**：
   - 地址 `addr` 必须按 `size` 对齐（`addr % size == 0`），且 `mode = "x"`（执行断点）固定要求 `size = 4`；分配调试寄存器槽位前 KPM 会通过 `access_process_vm` 探针校验目标地址在当前进程已映射可读（如传入 `0x1000` 等未映射地址直接返回 `nil, "FAULT"`）。受硬件调试寄存器限制，每个线程可用执行断点与观察点各约 4 个。
   - **入口零字节篡改返回值语义**：在函数入口（第一条指令）命中执行断点时，`x0` 尚为入参而非返回值；若只改 `x0` 而不改 `pc`，函数体会继续执行并覆盖 `x0`。零字节篡改返回值请使用 `setRegs = { x0 = 1, pc = "lr" }`（`pc = "lr"` 直接跳回调用方，跳过整个函数体）。
   - **TBI / MTE 高位地址**：Android ARM64 Scudo 堆分配的带 tag 指针（如 `0xb4000072...`）已由 KPM 自动去标签；Lua 侧传参请务必直接传入 `Ptr`（`Native.ptr` / FFI cdata）或 `"0x..."` 十六进制字符串，切勿使用 `tonumber(ffi.cast("uintptr_t", p))`（LuaJIT `number` 为 double，超过 $2^{53}$ 会丢失低位精度）。
   - **设备内核兼容性**：部分 OEM 或定制内核（如启动参数含 `nodebugmon` 或内核 perf 硬件断点事件层未上报调试异常）虽可正常写入 `DBGBVR`/`DBGWVR` 寄存器，但可能不会产生命中事件；使用 `Kernel.watchHw` 前建议先用 `Kernel.pollEvents()` 自测是否触发，并可通过 `dmesg | grep splyra_bridge` 查看 `mdscr`/`b0`/`w0` 与命中诊断日志。
-  - 省略 `tid` 或传 `0` 且从 REPL/异步线程调用时，会自动同时挂载当前线程与进程主线程（共享同一个 `ruleId`），`:enable([bool])` / `:unhook()` / `Splyra.reset()` / 线程与进程退出时由内核自动停用或反注册回收。
+  - 省略 `tid` 或传 `0` 时至少挂载当前线程；若内核提供安全获取/释放其他线程引用所需的符号，也会一并尝试挂载进程主线程，但主线程的可选挂载失败不会回滚当前线程规则。显式设置 `allThreads = true` 会先安装 `wake_up_new_task` 继承路径，再通过 Bionic `opendir/readdir` 枚举 `/proc/self/task` 并挂载存量线程，竞态重复挂载会幂等去重；目录打开/读取失败或没有枚举到有效 TID 时返回 `nil, err` 并回滚规则。规则上限为每进程 16 条，线程绑定池全局 256 个。返回句柄的 `allThreadsComplete` 表示存量线程是否全部挂载，`threadsSkipped` 为因内核能力不支持而跳过的线程数；部分 4.19 内核未导出可用的 `put_task_struct` 时，存量非当前线程会被跳过，但当前线程规则保留，新线程继承路径仍可运行，并由句柄和 WARN 日志报告部分覆盖。新增线程超过容量或设备内核未导出 `wake_up_new_task` Hook 时仍无法完整覆盖。`allThreads = true` 不可与非零 `tid` 同时使用。`:enable([bool])` / `:unhook()` / `Splyra.reset()` / 线程与进程退出时由内核自动停用或反注册回收。
   - `poc_client` 调试命令说明：`mem-read`/`mem-write` 传 `pid=0` 时读写 `poc_client` 自身内存，跨进程调试需传入目标 `pid`；运行 `mem-read`/`mem-write`/`hwbp-add`/`ring-stats`/`sc-*` 等数据面命令时需切到目标 UID 执行（如 `su <uid> -c "/data/local/tmp/poc_client <token> ring-stats"`），否则会因 UID 与 Token 不匹配返回 `EINVAL`。
 - **`hwbp` 事件字段**：`kind = "hwbp"`、`mode`、`size`、`pc`（`Ptr`）、`addr`（`Ptr`）、`lr`（`Ptr`）、`sp`（`Ptr`）、`hits`、`args`（1 起始 `x0..x5`）、`regs`（`{ x0..x5, sp, lr, pc }`）、`tid`、`ruleId`。
 
@@ -1357,3 +1429,37 @@ function onNativeInit()
     end)
 end
 ```
+
+### 12.5 无注入 Pure-KPM 代理模式与远程自省
+
+当目标具备强反注入/完整性检测（连 LSPosed/Xposed 或宿主模块加载都不能进入目标进程）时，可使用 **Pure-KPM 代理模式**：脚本仅运行在 Splyra 宿主进程自己的 `Host Sandbox` 中，通过 `splyra_bridge.kpm`（`v0.9.0+`）的 **Proxy Session** 跨 UID 对目标应用生效，**目标应用无需加入 LSPosed 作用域，也不加载任何 `.so`**：
+
+| 接口 | 说明 | 返回值 |
+| :--- | :--- | :--- |
+| `Kernel.target()` | 返回当前代理绑定的目标上下文 `{ package, uid, pid, isProxy }` | `table` |
+| `Kernel.setTargetPid(pid)` | 设置当前默认目标 PID（传 `nil` 或 `0` 清除）；绑定后 `readMem`/`writeMem`/`patch*`/`scanMem`/`watchHw`/`vmas`/`modules` 省略 `pid` 时自动指向该目标 | `boolean, [err]` |
+| `Kernel.pids([pkg])` / `Kernel.pid([pkg])` | 查询包名对应的全部活跃 PID（主进程优先）或首个 PID；省略 `pkg` 使用当前绑定的代理目标 | `integer[] \| nil, err` / `integer \| nil` |
+| `Kernel.waitProcess([pkg], [timeoutMs], [intervalMs])` | 轮询等待目标应用进程启动（也支持 `(pkg, { timeoutMs, intervalMs })`） | `integer \| nil, err` |
+| `Kernel.vmas([pid])` | 读取目标进程真实 `/proc/<pid>/maps` 段列表（宿主 Root 读取，不惊动目标内部 syscalls，绕过 `hideMaps`） | `Vma[] \| nil, err` |
+| `Kernel.modules([pid])` / `Kernel.module(name, [pid])` | 枚举或按文件名查找目标进程内已加载 `.so`，返回 `{ name, path, base, endAddr, size, pid, symbol }` | `RemoteModule \| nil, err` |
+| `mod:symbol(symName)` | 纯通过 `Kernel.readMem` 解析目标远程进程内 ELF64 动态符号表（`DT_GNU_HASH` / `DT_HASH`）并返回虚拟地址 `Ptr` | `Ptr \| nil, err` |
+| `Kernel.waitModule(name, [opts])` | 轮询等待目标进程加载指定 `.so`（`opts = { timeoutMs = 15000, intervalMs = 100, pid }`） | `RemoteModule \| nil, err` |
+
+**CLI 工作流（免作用域 / 免目标重启注入）**：
+
+```bash
+./splyra kpm status                              # 检查 KPM 代理支持状态与当前附着目标
+./splyra kpm attach -p com.example.target --launch
+./splyra kpm eval -p com.example.target '
+    local pid = assert(Kernel.waitProcess(5000))
+    local libc = assert(Kernel.waitModule("libc.so", 5000))
+    local sym = assert(libc:symbol("open"))
+    return string.format("pid=%d libc=%s open=%s magic=%q",
+        pid, tostring(libc.base), tostring(sym), Kernel.readMem(libc.base, 4))
+'
+./splyra kpm run -p com.example.target -s ./pure_kpm.lua
+./splyra kpm detach -p com.example.target        # 释放目标 UID 全部代理规则与 Token
+```
+
+- 在代理会话中调用 `Kernel.hidePath` / `hideMaps` / `hideFd` / `spoofUname` / `traceSyscall` / `hookSyscall` /反调试策略等规则自动按目标 UID 作用域下发到目标进程，无需 `{ allUid = true }`。
+- `Kernel.watchHw(addr, { mode = "x", allThreads = true }, cb)` 在代理模式下会自动填充目标默认 `pid` 并通过宿主 Root 枚举 `/proc/<pid>/task` 覆盖存量与后续新建线程。

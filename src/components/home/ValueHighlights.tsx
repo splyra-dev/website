@@ -15,7 +15,7 @@ const CARDS = [
   {
     icon: Layers,
     title: "全栈逆向工具链开箱即用",
-    desc: "集成 Native（Flutter/Dart AOT 全寄存器保全 / JNI / ARM64 反汇编）、Java、IL2CPP、DexKit、Protobuf 与 Kernel（KPM Syscall / 硬件断点）内核桥接。",
+    desc: "集成 Native（Dart AOT / spoofProps / watchWrite）、Java、IL2CPP、DexKit、Syscall（免 Root seccomp-bpf）、Host Sandbox 原生插件（Emu）与 Kernel（Pure-KPM 无注入代理 / 硬件断点）。",
   },
 ];
 

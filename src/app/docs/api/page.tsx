@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Cpu, Layers, Gamepad2, SearchCode, AppWindow, ScrollText, Package, PlayCircle, Shield } from "lucide-react";
+import { ArrowRight, Cpu, Layers, Gamepad2, SearchCode, AppWindow, ScrollText, Package, PlayCircle, Shield, Puzzle } from "lucide-react";
 import { getPrevNextDoc } from "@/lib/docs-nav";
 import { DocPager } from "@/components/docs/DocPager";
 
 export const metadata: Metadata = {
   title: "API 参考手册总览",
-  description: "Splyra Lua API 完整模块参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys、Json/Crypto/Protobuf/Fs/Bundle 与 Kernel (KPM)。",
+  description: "Splyra Lua API 完整模块参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys、Json/Crypto/Protobuf/Fs/Bundle、原生插件/Host Sandbox/Syscall 与 Kernel (Pure-KPM)。",
 };
 
 const API_MODULES = [
@@ -15,16 +15,16 @@ const API_MODULES = [
     badge: "§1 & §3",
     href: "/docs/api/lifecycle",
     icon: PlayCircle,
-    summary: "onNativeInit、onPackageReady、onPageCreate、dump() 与全局 Splyra 会话注册表（Soft Reset / unhookAll / hooks）。",
-    highlights: ["onPackageReady(param)", "Splyra.reset()", "dump(value, opts)"],
+    summary: "onNativeInit、onPackageReady、onPageCreate、dump() 与全局 Splyra 会话注册表（Soft Reset / unhookAll / hooks / runtimeMode / plugins）。",
+    highlights: ["onPackageReady(param)", "Splyra.reset()", "Splyra.runtimeMode()"],
   },
   {
     title: "Native & 内存引擎",
     badge: "§4 & §11.4",
     href: "/docs/api/native",
     icon: Cpu,
-    summary: "Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg）、GOT Hook、JNI 槽位 Hook、ARM64 反汇编、内存断点与 ELF 转储。",
-    highlights: ["Native.hookJni", "ctx:reg", "Native.dumpModule"],
+    summary: "Inline Hook、Attach（支持 Flutter/Dart AOT 全寄存器保全与 ctx:reg）、GOT Hook、JNI 槽位 Hook、spoofProps 属性伪装、watchWrite/watchRead 与 ELF 转储。",
+    highlights: ["Native.spoofProps", "Native.watchWrite", "Native.hookJni"],
   },
   {
     title: "Java Hook 与模糊反射",
@@ -75,12 +75,20 @@ const API_MODULES = [
     highlights: ["Protobuf.decodeRaw", "Crypto.gunzip", "Bundle.loadDex"],
   },
   {
+    title: "原生插件、Sandbox 与 Syscall",
+    badge: "§11.10–11",
+    href: "/docs/api/syscall-plugins",
+    icon: Puzzle,
+    summary: "C ABI v1 懒加载原生插件（Emu 等）、免注入宿主本地实验室（Host Sandbox）与免 Root seccomp-bpf 用户态内联 Syscall 拦截器。",
+    highlights: ["Syscall.hook", "Splyra.loadPlugin", "Host Sandbox"],
+  },
+  {
     title: "Kernel 内核桥接 (KPM)",
     badge: "§12",
     href: "/docs/api/kernel",
     icon: Shield,
-    summary: "APatch splyra_bridge.kpm 内核级引擎：路径/Maps/FD/Uname 伪装、通用 Syscall 追踪拦截、无痕 COW 补丁与 ARM64 硬件断点。",
-    highlights: ["Kernel.hideMaps", "Kernel.hookSyscall", "Kernel.watchHw"],
+    summary: "APatch splyra_bridge.kpm 内核级引擎：Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、无痕 COW 补丁与 watchHw allThreads。",
+    highlights: ["Pure-KPM 代理", "Kernel.traceNet", "watchHw allThreads"],
   },
 ];
 
@@ -97,7 +105,7 @@ export default function ApiOverviewPage() {
           Splyra Lua API 参考手册
         </h1>
         <p className="mt-3 text-base text-ink-secondary leading-relaxed">
-          按引擎模块拆分自完整参考文档，覆盖全部全局回调、Splyra Soft Reset 注册表、Native/Java/DexKit/IL2CPP、控件吸管、Protobuf 解码与工具库。需要快速查阅高频语法时，可打开{" "}
+          按引擎模块拆分自完整参考文档，覆盖全部全局回调、Splyra Soft Reset 注册表、Native/Java/DexKit/IL2CPP、控件吸管、Protobuf 解码、原生插件 / Host Sandbox、Syscall 与 Kernel / Pure-KPM 代理。需要快速查阅高频语法时，可打开{" "}
           <Link href="/docs/cheatsheet" className="text-brand underline">
             一页速查表
           </Link>

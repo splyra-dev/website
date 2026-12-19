@@ -12,7 +12,7 @@ const ENGINES = [
     href: "/docs/api/native",
     icon: Cpu,
     summary:
-      "纯 Zig 驱动 ARM64 / ARM32 / x86_64 / x86。支持 Inline Hook、Flutter/Dart AOT 全寄存器保全 Attach、GOT Hook、JNI Hook、ARM64 反汇编与 ELF 转储。",
+      "纯 Zig 驱动 ARM64 / ARM32 / x86_64 / x86。支持 Inline Hook、Flutter/Dart AOT 全寄存器保全 Attach、GOT Hook、JNI Hook、spoofProps 属性伪装、watchWrite/watchRead 与 ELF 转储。",
     snippet: `Native.attach(dartFnAddr, {
     onEnter = function(args, ctx)
         local dsp = ctx:reg("dart_sp") -- x15
@@ -28,12 +28,14 @@ const ENGINES = [
     href: "/docs/api/kernel",
     icon: Shield,
     summary:
-      "基于 APatch splyra_bridge.kpm：路径/Maps/FD/Uname 伪装、通用 Syscall 追踪拦截、无痕 COW 补丁与 ARM64 硬件断点（watchHw）。",
+      "支持 Pure-KPM 无注入代理模式（免 LSPosed 作用域 / 免目标 .so 注入）、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、无痕 COW 补丁与 watchHw (allThreads)。",
     snippet: `if Kernel.isAvailable() then
     Kernel.hideMaps({ "frida", "lsposed" })
     Kernel.hookSyscall("openat", { match = "su", skip = true, ret = -2 })
+    Kernel.traceNet(function(ev) Log.i("[net]", ev.name, ev.args[1]) end)
     Kernel.watchHw(fnAddr, {
         mode = "x",
+        allThreads = true,
         once = true,
         setRegs = { x0 = 1, pc = "lr" }, -- 零字节跳过函数体
     }, function(ev) Log.i("[HWBP]", ev.pc, ev.hits) end)
@@ -96,6 +98,8 @@ print(r.list[1]:smali({ maxLines = 40 }))`,
 ];
 
 const BUILTINS = [
+  { name: "Syscall (seccomp-bpf)", href: "/docs/api/syscall-plugins" },
+  { name: "原生插件 & Sandbox", href: "/docs/api/syscall-plugins" },
   { name: "Protobuf", href: "/docs/api/utils#119-protobuf-模块-requireprotobuf" },
   { name: "Crypto (AES / Gzip)", href: "/docs/api/utils#112-crypto-模块-requirecrypto" },
   { name: "Bundle", href: "/docs/api/utils#117-bundle-模块-requirebundle-与多文件-sly-项目" },

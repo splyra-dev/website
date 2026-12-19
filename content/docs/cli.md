@@ -1,6 +1,6 @@
 ---
 title: "splyra CLI 命令行参考"
-description: "全面覆盖 splyra 18 个子命令、watch 自动热重载、Windows 支持、三档脚本投递通道、一键更新与 2 亿指令看门狗。"
+description: "全面覆盖 splyra 21 个子命令、watch 自动热重载、Host Sandbox、原生插件管理、无注入 Pure-KPM 代理、Windows 支持与 2 亿指令看门狗。"
 badge: "CLI Reference"
 ---
 
@@ -10,7 +10,7 @@ badge: "CLI Reference"
 
 ---
 
-## 全部 18 个子命令总览
+## 全部 21 个子命令总览
 
 | 命令 | 说明 |
 | :--- | :--- |
@@ -31,6 +31,9 @@ badge: "CLI Reference"
 | `./splyra check-update` | `update` 的别名，仅做版本检查 |
 | `./splyra uninstall [--dry-run] [--cache-only] [--keep-keystore] [-y] [--json]` | 清理 `~/.splyra/` 缓存与本机独立 CLI；默认保留签名文件，在 Git 仓库内默认不删除源码 |
 | `./splyra eval -p <pkg> "<expr>"` | 向运行中目标进程注入 Lua 表达式求值（支持 `-f <file.lua>`、`--timeout 30`、`--json`） |
+| `./splyra sandbox <eval\|status\|reset>` | 在 Splyra 宿主进程 **Host Sandbox** 本地实验室中执行 Lua 代码/文件、查询插件状态或软重置（无需 LSPosed 或目标应用进程） |
+| `./splyra plugin <list\|install\|remove>` | 管理设备端原生 C ABI v1 插件（支持自动拉取官方插件如 `emu`，或导入本地 `.so` / `.zip` 发行包） |
+| `./splyra kpm <status\|attach\|eval\|run\|detach>` | **无注入 Pure-KPM 代理模式**：通过宿主 Sandbox 跨 UID 控制目标进程（免 LSPosed 作用域、免目标 `.so` 注入；支持 `-p <pkg>`、`--launch`、`--no-launch`、`--reset`） |
 | `./splyra repl -p <pkg>` | 通过抽象域 Unix 套接字 `@splyra_ipc_<processName>` 连接交互式 LuaJIT REPL（支持 `-l <file.lua>` 或 `--no-log`） |
 
 全局参数：`--version` 打印 CLI 版本号；`-e <expr>` 可直接在顶层求值；`--force` 跳过作用域/ABI 冲突校验。
@@ -134,9 +137,40 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 ---
 
+## Host Sandbox、原生插件与 Pure-KPM 代理 (`sandbox` / `plugin` / `kpm`)
+
+除了注入目标应用进程，Splyra 还提供宿主本地实验室（Host Sandbox）、按需导入的原生 C ABI v1 插件（如基于 Unicorn ARM64 的 `Emu`），以及免作用域、免目标 `.so` 注入的 **Pure-KPM 代理模式**：
+
+```bash
+# 1) Host Sandbox 本地实验室（不依赖 LSPosed 或目标进程）
+./splyra sandbox status
+./splyra sandbox eval 'return Splyra.runtimeMode()'
+./splyra sandbox eval -f ./lab.lua --json
+./splyra sandbox reset
+
+# 2) 原生 C ABI v1 插件管理（支持官方插件名或本地 .so / .zip）
+./splyra plugin list
+./splyra plugin install emu [--version <tag>] [--repo <owner/repo>]
+./splyra plugin install ./libsplyra_custom.so
+./splyra plugin remove emu
+
+# 3) 无注入 Pure-KPM 代理模式（目标无需加入 LSPosed 作用域）
+./splyra kpm status
+./splyra kpm attach -p com.example.target --launch
+./splyra kpm eval -p com.example.target -f ./probe.lua --reset
+./splyra kpm run -p com.example.target -s ./pure_kpm.lua [--no-launch] [--reset]
+./splyra kpm detach -p com.example.target
+```
+
+- `kpm eval` 与 `kpm run` 均支持 `-f <file>` / `--reset`（软重置 Sandbox 状态但保留当前 Proxy 会话）与 `--timeout <sec>`；`kpm run` 默认自动拉起目标应用，传入 `--no-launch` 则仅附着已运行进程。
+- `plugin install` 的 `--version <tag>` 可指定官方 Release tag（默认 `latest`），`--repo <owner/repo>` 可覆盖默认插件仓库。
+- 相关 Lua API 请参阅 [原生插件、Host Sandbox 与 Syscall](/docs/api/syscall-plugins) 与 [Kernel 内核桥接 (KPM) §12.5](/docs/api/kernel)。
+
+---
+
 ## `--json` 结构化输出（面向 CI 与 AI Agent）
 
-`eval --json`、`info --json`、`doctor --json`、`logs list|show|pull|clean --json`、`scripts --json`、`update --json`、`uninstall --json` 统一向 **stdout 输出严格单行合法 JSON**，诊断与进度信息自动分流至 **stderr**，退出码严格遵循 `0` / `1`：
+`eval --json`、`sandbox --json`、`plugin --json`、`kpm --json`、`info --json`、`doctor --json`、`logs list|show|pull|clean --json`、`scripts --json`、`update --json`、`uninstall --json` 统一向 **stdout 输出严格单行合法 JSON**，诊断与进度信息自动分流至 **stderr**，退出码严格遵循 `0` / `1`：
 
 ```bash
 ./splyra doctor --json | jq '.summary'

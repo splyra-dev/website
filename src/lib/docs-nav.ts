@@ -58,7 +58,7 @@ export const DOCS_NAV: DocNavGroup[] = [
         title: "splyra CLI 参考",
         href: "/docs/cli",
         badge: "CLI",
-        description: "18 个子命令、watch 自动热重载、Windows 支持与 2 亿指令看门狗",
+        description: "21 个子命令、watch 热重载、Host Sandbox、插件管理与 Pure-KPM 代理",
       },
       {
         title: "一页速查表 (Cheatsheet)",
@@ -86,7 +86,7 @@ export const DOCS_NAV: DocNavGroup[] = [
         title: "Native & 内存引擎",
         href: "/docs/api/native",
         badge: "§4 / §11.4",
-        description: "Hook、Attach、GOT Hook、特征码扫描、MemoryPatch 与 RegisterNatives",
+        description: "Hook、Attach、GOT Hook、spoofProps、watchWrite/watchRead、MemoryPatch 与 RegisterNatives",
       },
       {
         title: "Java Hook 与模糊反射",
@@ -125,10 +125,16 @@ export const DOCS_NAV: DocNavGroup[] = [
         description: "零依赖编码加密、直连 syscall 文件系统、Bundle 资源加载与打包",
       },
       {
+        title: "原生插件、Sandbox 与 Syscall",
+        href: "/docs/api/syscall-plugins",
+        badge: "§11.10–11",
+        description: "C ABI v1 原生插件 (Emu)、Host Sandbox 本地实验室与免 Root seccomp-bpf Syscall 拦截",
+      },
+      {
         title: "Kernel 内核桥接 (KPM)",
         href: "/docs/api/kernel",
         badge: "§12",
-        description: "APatch KPM 路径/Maps/FD 伪装、Syscall 追踪拦截、无痕 COW 补丁与 ARM64 硬件断点",
+        description: "Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪拦截与 traceNet、COW 补丁与 allThreads 硬件断点",
       },
     ],
   },

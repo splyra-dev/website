@@ -163,7 +163,7 @@ const SCENARIOS: PlaygroundScenario[] = [
 interface PresetOutput {
   id: string;
   label: string;
-  icon: "doctor" | "eval" | "watch" | "watchdog";
+  icon: "doctor" | "eval" | "watch" | "watchdog" | "kpm";
   lines: { text: string; tone?: "muted" | "lavender" | "cyan" | "amber" | "err" | "brand" }[];
 }
 
@@ -177,6 +177,17 @@ const PRESETS: PresetOutput[] = [
       { text: "[watch] detected save: src/main.lua", tone: "muted" },
       { text: "[reset] Soft Reset -> cleared 3 hooks, 1 patch, 1 overlay", tone: "brand" },
       { text: "I/Splyra: reloaded & re-triggered onPackageReady (12 ms)", tone: "amber" },
+    ],
+  },
+  {
+    id: "kpm",
+    label: "Pure-KPM 代理",
+    icon: "kpm",
+    lines: [
+      { text: "$ ./splyra kpm attach -p com.demo.app --launch", tone: "cyan" },
+      { text: "[kpm-proxy] session armed (no LSPosed scope / no target .so)", tone: "brand" },
+      { text: '$ ./splyra kpm eval -p com.demo.app \'return Kernel.waitModule("libc.so"):symbol("open")\'', tone: "cyan" },
+      { text: "0x7b512a43c0  (remote ELF64 symbol via Kernel.readMem)", tone: "amber" },
     ],
   },
   {
@@ -481,6 +492,7 @@ export function HeroPlayground() {
                   }`}
                 >
                   {preset.icon === "watchdog" && <ShieldAlert className="w-3 h-3 text-rose-400" />}
+                  {preset.icon === "kpm" && <ShieldAlert className="w-3 h-3 text-[#F2B8E8]" />}
                   {preset.icon === "doctor" && <Cpu className="w-3 h-3 text-[#C4B5FD]" />}
                   {preset.icon === "eval" && <Zap className="w-3 h-3 text-sky-300" />}
                   {preset.icon === "watch" && <RefreshCw className="w-3 h-3 text-[#F2B8E8]" />}

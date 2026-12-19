@@ -1,6 +1,6 @@
 ---
 title: "生命周期与全局函数"
-description: "LibXposed API 102 多阶段入口回调（onNativeInit / onPackageLoaded / onPackageReady / onPageCreate）、dump() 与全局 Splyra 会话注册表（Soft Reset / hooks / unhookAll）。"
+description: "LibXposed API 102 多阶段入口回调（onNativeInit / onPackageLoaded / onPackageReady / onPageCreate）、dump() 与全局 Splyra 会话注册表（Soft Reset / hooks / unhookAll / runtimeMode / plugins / loadPlugin）。"
 badge: "API · Lifecycle"
 ---
 ## 1. 快速开始与脚本生命周期
@@ -62,5 +62,8 @@ print(s)
 - `Splyra.hooks() -> table[]`：列出所有活跃条目（`{ id, kind, target, enabled }`）
 - `Splyra.unhookAll() -> integer`：永久摘除所有活跃 Hook 并返回数量
 - `Splyra.onReset(fn)`：注册自定义清理函数（在下次 `Soft Reset` 时优先执行）
-- `Splyra.reset() -> { hooks, patches, overlays, onLoads }`：执行一次 **Soft Reset**（取消挂起 `Sys.async`、`Native` `onLoad` 监听、全部活跃 Hook、已应用 `MemoryPatch`、打开中的 `Ui.Overlay`、用户模块缓存与生命周期回调）
+- `Splyra.reset() -> { hooks, patches, overlays, onLoads }`：执行一次 **Soft Reset**（取消挂起 `Sys.async`、`Native` `onLoad` 监听、全部活跃 Hook、已应用 `MemoryPatch`、打开中的 `Ui.Overlay`、用户模块缓存与生命周期回调，并按注册逆序触发外部插件 `register_reset_cb`）
+- `Splyra.runtimeMode() -> "inject" | "sandbox"`：返回当前运行时模式（注入目标进程为 `"inject"`，宿主本地实验室为 `"sandbox"`）
+- `Splyra.plugins() -> SplyraPluginInfo[]`：列出预置及已加载的原生插件信息（`moduleName`, `pluginId`, `version`, `abiVersion`, `loaded`, `available`, `installed`, `source`, `path`, `error`）
+- `Splyra.loadPlugin(modName, [explicitPath]) -> table`：按模块名（如 `"Emu"` / `"Dummy"`）或显式 `.so` 路径懒加载原生 C ABI 插件；未安装或加载失败时返回安全降级桩表（`mod.isAvailable() == false`）
 - `Splyra.reloadScript(code, [chunkName])` / `Splyra.reloadProject(filesTbl, [entry])`：`splyra watch` 底层调用的增量热重载原语
