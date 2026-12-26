@@ -5,9 +5,11 @@ const ROOT = process.cwd();
 const API_PATH = path.join(ROOT, "api.md");
 const CHEAT_PATH = path.join(ROOT, "cheatsheet.md");
 const OUT_API_DIR = path.join(ROOT, "content", "docs", "api");
+const OUT_PLUGINS_DIR = path.join(ROOT, "content", "docs", "plugins");
 const OUT_CHEAT_PATH = path.join(ROOT, "content", "docs", "cheatsheet.md");
 
 fs.mkdirSync(OUT_API_DIR, { recursive: true });
+fs.mkdirSync(OUT_PLUGINS_DIR, { recursive: true });
 
 const apiLines = fs.readFileSync(API_PATH, "utf8").split(/\r?\n/);
 
@@ -157,31 +159,43 @@ writeDoc(
 writeDoc(
   path.join(OUT_API_DIR, "utils.md"),
   {
-    title: "Json / Crypto / Protobuf / Fs / Bundle",
-    description: "零依赖 Json、Crypto（AES/HMAC/SHA/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、Bundle 资源加载与独立打包规范。",
+    title: "Json / Crypto / Protobuf / Fs / Syscall / Bundle",
+    description: "零依赖 Json、Crypto（AES/HMAC/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、免 Root seccomp-bpf Syscall 拦截、Bundle 资源加载与独立打包规范。",
     badge: "API · Utils & Bundle",
   },
-  [sec11Intro, "", sec11_1, "", sec11_2, "", sec11_9, "", sec11_3, "", sec11_6, "", sec11_7, "", sec11_8].join("\n")
+  [sec11Intro, "", sec11_1, "", sec11_2, "", sec11_9, "", sec11_3, "", sec11_11, "", sec11_6, "", sec11_7, "", sec11_8].join("\n")
 );
 
 writeDoc(
-  path.join(OUT_API_DIR, "syscall-plugins.md"),
+  path.join(OUT_PLUGINS_DIR, "abi-sandbox.md"),
   {
-    title: "原生插件、Host Sandbox 与 Syscall",
-    description: "C ABI v1 懒加载原生插件（Emu 等）、免注入宿主本地实验室（Host Sandbox）与免 Root seccomp-bpf 用户态内联 Syscall 拦截器。",
-    badge: "API · Plugins & Syscall",
+    title: "原生插件 C ABI v1 与 Host Sandbox",
+    description: "splyra_plugin.h C ABI v1 懒加载与安全降级规范、免目标进程的 Host Sandbox 宿主本地实验室及 splyra plugin / sandbox 管理工作流。",
+    badge: "Plugin · ABI v1",
   },
-  [sec11_10, "", "---", "", sec11_11].join("\n")
+  [
+    sec11_10,
+    "",
+    "---",
+    "",
+    "> **扩展阅读**：官方首个基于 C ABI v1 的 ARM64 离线模拟插件请查阅 [Emu ARM64 离线模拟插件](/docs/plugins/emu)；`sandbox` / `plugin` CLI 参数说明请查阅 [splyra CLI 参考](/docs/cli)。",
+  ].join("\n")
 );
 
+const kpmCallout = [
+  "> **独立扩展模块 (`splyra-kpm`)**：`Kernel` 模块的内核侧组件 `splyra_bridge.kpm` 由独立仓库 [splyra-dev/splyra-kpm](https://github.com/splyra-dev/splyra-kpm) 维护与分发，预编译产物与 `SHA256SUMS.txt` 可从 [GitHub Releases](https://github.com/splyra-dev/splyra-kpm/releases) 获取。",
+  ">",
+  "> 源码构建支持 `python3 kpm/build.py clean all` 或 `make -C kpm clean all`；用户态与内核态共享的 MIT 协议契约位于 `include/splyra_kpm_abi.h`（`SPLYRA_KPM_ABI_VER = 1`）。",
+].join("\n");
+
 writeDoc(
-  path.join(OUT_API_DIR, "kernel.md"),
+  path.join(OUT_PLUGINS_DIR, "kpm.md"),
   {
-    title: "Kernel 内核桥接模块 (KPM)",
-    description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖)、do_exit 退出监控（watchExit / lastExits）与无注入 Pure-KPM 代理模式。",
-    badge: "API · Kernel",
+    title: "Kernel 内核桥接模块 (splyra-kpm)",
+    description: "独立 APatch KernelPatch 模块 splyra_bridge.kpm：路径/Maps/FD/Uname 伪装、Syscall 追踪/setArgs/traceNet、无痕 COW 补丁、ARM64 硬件断点 watchHw、do_exit 退出监控（watchExit / lastExits）与免注入 Pure-KPM 代理模式。",
+    badge: "Plugin · KPM",
   },
-  sec12
+  [kpmCallout, "", sec12].join("\n")
 );
 
 let cheatText = fs.readFileSync(CHEAT_PATH, "utf8");
@@ -199,4 +213,4 @@ writeDoc(
   cheatText.trim()
 );
 
-console.log("Successfully split updated api.md (10 API modules including Syscall/Plugins & Pure-KPM) and imported cheatsheet.md into content/docs/");
+console.log("Successfully split api.md (8 core API modules + KPM/ABI plugin docs) and imported cheatsheet.md into content/docs/");

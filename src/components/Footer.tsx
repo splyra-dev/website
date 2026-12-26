@@ -29,6 +29,9 @@ export function Footer() {
             <Link href="/docs/api" className="hover:text-brand transition-colors">
               API 手册
             </Link>
+            <Link href="/docs/plugins" className="hover:text-brand transition-colors">
+              插件生态
+            </Link>
             <a
               href={SITE_CONFIG.community.releasesUrl}
               target="_blank"

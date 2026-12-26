@@ -4,9 +4,9 @@ import { getAllDocSlugs } from "@/lib/docs";
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
-    : "https://splyra.dev";
+    : "https://splyra.kulipai.top";
 
-  const staticRoutes = ["", "/docs", "/docs/api"].map((route) => ({
+  const staticRoutes = ["", "/docs", "/docs/api", "/docs/plugins"].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
   }));

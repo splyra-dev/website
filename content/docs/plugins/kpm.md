@@ -1,8 +1,12 @@
 ---
-title: "Kernel 内核桥接模块 (KPM)"
-description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖)、do_exit 退出监控（watchExit / lastExits）与无注入 Pure-KPM 代理模式。"
-badge: "API · Kernel"
+title: "Kernel 内核桥接模块 (splyra-kpm)"
+description: "独立 APatch KernelPatch 模块 splyra_bridge.kpm：路径/Maps/FD/Uname 伪装、Syscall 追踪/setArgs/traceNet、无痕 COW 补丁、ARM64 硬件断点 watchHw、do_exit 退出监控（watchExit / lastExits）与免注入 Pure-KPM 代理模式。"
+badge: "Plugin · KPM"
 ---
+> **独立扩展模块 (`splyra-kpm`)**：`Kernel` 模块的内核侧组件 `splyra_bridge.kpm` 由独立仓库 [splyra-dev/splyra-kpm](https://github.com/splyra-dev/splyra-kpm) 维护与分发，预编译产物与 `SHA256SUMS.txt` 可从 [GitHub Releases](https://github.com/splyra-dev/splyra-kpm/releases) 获取。
+>
+> 源码构建支持 `python3 kpm/build.py clean all` 或 `make -C kpm clean all`；用户态与内核态共享的 MIT 协议契约位于 `include/splyra_kpm_abi.h`（`SPLYRA_KPM_ABI_VER = 1`）。
+
 ## 12. Kernel 模块 (`require("Kernel")`)
 
 基于 KernelPatch 常驻桥接模块 `splyra_bridge.kpm`（v0.7.0+）的内核级反检测与系统调用引擎（当前仅限 `arm64-v8a`，需设备通过 APatch 加载配套 `splyra_bridge.kpm` 并在 Splyra 设置中开启 Root 模式）。相比用户态 Hook，它直接工作在 Linux 系统调用与进程页表上下文中，可直接捕获/伪装加固二进制里的内联 `svc #0` 系统调用且不触碰目标 `.text` 段字节。

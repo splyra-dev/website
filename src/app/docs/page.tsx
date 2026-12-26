@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Terminal, Layers, Cpu, Smartphone, FileCode2, ShieldAlert, Search } from "lucide-react";
+import { ArrowRight, BookOpen, Terminal, Cpu, Smartphone, FileCode2, ShieldAlert, Search, Puzzle } from "lucide-react";
 import { DOCS_NAV, getPrevNextDoc } from "@/lib/docs-nav";
 import { DocPager } from "@/components/docs/DocPager";
 
@@ -18,11 +18,18 @@ const QUICK_CARDS = [
     accent: "text-brand border-brand/30 bg-brand/10",
   },
   {
-    title: "完整 API 参考手册",
-    desc: "Native、Java、Il2Cpp、DexKit、Ui、Syscall、原生插件与 Kernel / Pure-KPM 等 12 大章节原生参考文档。",
+    title: "核心 API 参考手册",
+    desc: "Native、Java、Il2Cpp、DexKit、Ui、Protobuf、Syscall 等 8 大内置模块参考。",
     href: "/docs/api",
     icon: BookOpen,
     accent: "text-signal-cyan border-signal-cyan/30 bg-signal-cyan/10",
+  },
+  {
+    title: "插件与扩展中心",
+    desc: "Emu ARM64 离线模拟插件、KernelPatch 内核桥接 (KPM) 与 C ABI v1 扩展规范。",
+    href: "/docs/plugins",
+    icon: Puzzle,
+    accent: "text-brand border-brand/30 bg-brand/10",
   },
   {
     title: "一页速查表 (Cheatsheet)",
@@ -30,13 +37,6 @@ const QUICK_CARDS = [
     href: "/docs/cheatsheet",
     icon: FileCode2,
     accent: "text-signal-amber border-signal-amber/30 bg-signal-amber/10",
-  },
-  {
-    title: "独立模块 APK 打包",
-    desc: "无需 Gradle，用 splyra build 秒级打包为带独立作用域与 16KB 对齐的 Xposed APK。",
-    href: "/docs/tutorials/build-apk",
-    icon: Layers,
-    accent: "text-brand border-brand/30 bg-brand/10",
   },
 ];
 
@@ -103,6 +103,7 @@ export default function DocsHomePage() {
               {group.title === "入门与教程" && <Smartphone className="w-4 h-4 text-brand" />}
               {group.title === "命令行与速查" && <Terminal className="w-4 h-4 text-signal-amber" />}
               {group.title === "API 参考手册" && <Cpu className="w-4 h-4 text-signal-cyan" />}
+              {group.title === "插件与扩展" && <Puzzle className="w-4 h-4 text-brand" />}
               {group.title}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

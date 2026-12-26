@@ -12,6 +12,7 @@ import { SITE_CONFIG } from "@/lib/site";
 const NAV_LINKS = [
   { label: "快速上手", href: "/docs/quickstart" },
   { label: "文档", href: "/docs" },
+  { label: "插件", href: "/docs/plugins" },
   { label: "速查", href: "/docs/cheatsheet" },
 ];
 

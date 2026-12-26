@@ -19,7 +19,8 @@
 - **完整中文文档中心 (`/docs`)**：
   - 1 篇快速上手 + 4 篇进阶教程（多文件与 Bundle、UI 与设置页、独立 APK 打包、常见问题与排错）
   - `splyra` 21 个子命令 CLI 参考（含 `watch`、`projects` 双向管理、`scripts --slot` 多项目槽位、`sandbox`、`plugin`、`kpm` 无注入代理、Windows 支持、`update` / `uninstall`）与一页速查表
-  - 完整拆分自 `api.md` 的 10 大模块 API 参考手册（覆盖 `Splyra.reset()`/`runtimeMode()`/`plugins()`、`Native.spoofProps`/`watchWrite`/`hookJni`/`disasm`/`dumpModule` 与 Flutter/Dart AOT 全寄存器保全、`Java.inspect`/`choose`/`dumpViewTree`/`toBytes`、`Dex.findClasses`/`findMethods`/`findFields`/`hookDynamicLoad`、`Ui.startInspector`、`Log.enableCrashCapture`（L1/L2/L3 崩溃与退出捕获）、`Protobuf` / `Crypto.gunzip`、`Syscall` 免 Root `seccomp-bpf` / 原生插件 C ABI v1 / `Host Sandbox` 与 `Kernel` Pure-KPM 无注入代理 / `traceNet` / `watchHw` `allThreads` / `watchExit` & `lastExits`）
+  - 完整拆分自 `api.md` 的 8 大核心内置模块 API 参考手册（覆盖 `Splyra.reset()`/`runtimeMode()`/`plugins()`、`Native.spoofProps`/`watchWrite`/`hookJni`/`disasm`/`dumpModule` 与 Flutter/Dart AOT 全寄存器保全、`Java.inspect`/`choose`/`dumpViewTree`/`toBytes`、`Dex.findClasses`/`findMethods`/`findFields`/`hookDynamicLoad`、`Ui.startInspector`、`Log.enableCrashCapture`（L1/L2/L3 崩溃与退出捕获）、`Protobuf` / `Crypto.gunzip` 与免 Root `Syscall` `seccomp-bpf`）
+  - 独立 **插件与扩展中心 (`/docs/plugins`)**：收录 [Emu ARM64 离线模拟插件 (`splyra-emu`)](https://github.com/splyra-dev/splyra-emu)（含 API 手册与 Emu Labs 01–06 教学靶场）、[Kernel 内核桥接模块 (`splyra-kpm`)](https://github.com/splyra-dev/splyra-kpm)（Pure-KPM 无注入代理 / `traceNet` / `watchHw` / `watchExit` & `lastExits`）与 C ABI v1 / `Host Sandbox` 规范
 
 ---
 

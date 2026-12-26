@@ -23,12 +23,12 @@ const ENGINES = [
   },
   {
     id: "kernel",
-    title: "Kernel 内核桥接 (KPM)",
+    title: "Kernel 内核桥接 (KPM 插件)",
     module: 'require("Kernel")',
-    href: "/docs/api/kernel",
+    href: "/docs/plugins/kpm",
     icon: Shield,
     summary:
-      "支持 Pure-KPM 无注入代理模式（免 LSPosed 作用域 / 免目标 .so 注入）、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、无痕 COW 补丁与 watchHw (allThreads)。",
+      "由独立扩展 splyra-kpm 提供：支持 Pure-KPM 无注入代理模式（免 LSPosed 作用域 / 免目标 .so 注入）、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、watchHw (allThreads) 与 watchExit。",
     snippet: `if Kernel.isAvailable() then
     Kernel.hideMaps({ "frida", "lsposed" })
     Kernel.hookSyscall("openat", { match = "su", skip = true, ret = -2 })
@@ -98,8 +98,9 @@ print(r.list[1]:smali({ maxLines = 40 }))`,
 ];
 
 const BUILTINS = [
-  { name: "Syscall (seccomp-bpf)", href: "/docs/api/syscall-plugins" },
-  { name: "原生插件 & Sandbox", href: "/docs/api/syscall-plugins" },
+  { name: "Syscall (seccomp-bpf)", href: "/docs/api/utils#1111-syscall-模块-seccomp-bpf-用户态内联-syscall-拦截" },
+  { name: "Emu 离线模拟插件", href: "/docs/plugins/emu" },
+  { name: "插件与扩展中心", href: "/docs/plugins" },
   { name: "Protobuf", href: "/docs/api/utils#119-protobuf-模块-requireprotobuf" },
   { name: "Crypto (AES / Gzip)", href: "/docs/api/utils#112-crypto-模块-requirecrypto" },
   { name: "Bundle", href: "/docs/api/utils#117-bundle-模块-requirebundle-与多文件-sly-项目" },

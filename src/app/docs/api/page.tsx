@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Cpu, Layers, Gamepad2, SearchCode, AppWindow, ScrollText, Package, PlayCircle, Shield, Puzzle } from "lucide-react";
+import { ArrowRight, Cpu, Layers, Gamepad2, SearchCode, AppWindow, ScrollText, Package, PlayCircle, Puzzle } from "lucide-react";
 import { getPrevNextDoc } from "@/lib/docs-nav";
 import { DocPager } from "@/components/docs/DocPager";
 
 export const metadata: Metadata = {
   title: "API 参考手册总览",
-  description: "Splyra Lua API 完整模块参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys、Json/Crypto/Protobuf/Fs/Bundle、原生插件/Host Sandbox/Syscall 与 Kernel (Pure-KPM)。",
+  description: "Splyra 核心内置 Lua API 参考索引：Lifecycle/Splyra、Native、Java、Il2Cpp、DexKit、Ui、Log/Sys 与 Json/Crypto/Protobuf/Fs/Syscall/Bundle。",
 };
 
 const API_MODULES = [
@@ -67,28 +67,12 @@ const API_MODULES = [
     highlights: ["Log.enableCrashCapture", "Log.hex", "Sys.onMain"],
   },
   {
-    title: "Json / Crypto / Protobuf / Bundle",
+    title: "Json / Crypto / Protobuf / Syscall",
     badge: "§11",
     href: "/docs/api/utils",
     icon: Package,
-    summary: "纯 Zig Json、Crypto（AES/HMAC/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、Bundle 资源加载与独立打包。",
-    highlights: ["Protobuf.decodeRaw", "Crypto.gunzip", "Bundle.loadDex"],
-  },
-  {
-    title: "原生插件、Sandbox 与 Syscall",
-    badge: "§11.10–11",
-    href: "/docs/api/syscall-plugins",
-    icon: Puzzle,
-    summary: "C ABI v1 懒加载原生插件（Emu 等）、免注入宿主本地实验室（Host Sandbox）与免 Root seccomp-bpf 用户态内联 Syscall 拦截器。",
-    highlights: ["Syscall.hook", "Splyra.loadPlugin", "Host Sandbox"],
-  },
-  {
-    title: "Kernel 内核桥接 (KPM)",
-    badge: "§12",
-    href: "/docs/api/kernel",
-    icon: Shield,
-    summary: "APatch splyra_bridge.kpm 内核级引擎：Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、COW 补丁、watchHw allThreads 与 watchExit / lastExits 进程退出监控。",
-    highlights: ["Pure-KPM 代理", "Kernel.traceNet", "watchHw allThreads"],
+    summary: "纯 Zig Json、Crypto（AES/HMAC/gzip/deflate）、无 Schema Protobuf 解码、直连 syscall Fs、免 Root seccomp-bpf Syscall 拦截、Bundle 与独立打包。",
+    highlights: ["Syscall.hook", "Protobuf.decodeRaw", "Bundle.loadDex"],
   },
 ];
 
@@ -99,13 +83,17 @@ export default function ApiOverviewPage() {
     <div className="max-w-4xl">
       <div className="mb-8">
         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-brand/30 bg-brand/10 text-brand text-xs font-mono mb-3">
-          API Reference · 12 Sections
+          API Reference · Core Modules
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
           Splyra Lua API 参考手册
         </h1>
         <p className="mt-3 text-base text-ink-secondary leading-relaxed">
-          按引擎模块拆分自完整参考文档，覆盖全部全局回调、Splyra Soft Reset 注册表、Native/Java/DexKit/IL2CPP、控件吸管、Protobuf 解码、原生插件 / Host Sandbox、Syscall 与 Kernel / Pure-KPM 代理。需要快速查阅高频语法时，可打开{" "}
+          按引擎模块拆分的核心内置 API 参考手册，覆盖全局回调、Splyra 会话注册表、Native/Java/DexKit/IL2CPP、控件吸管、Protobuf 解码与免 Root <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated">Syscall</code> 拦截。独立插件文档（<code className="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated">Emu</code>、<code className="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated">Kernel KPM</code>、<code className="font-mono text-xs px-1.5 py-0.5 rounded bg-elevated">C ABI v1</code>）请参阅{" "}
+          <Link href="/docs/plugins" className="text-brand underline">
+            插件与扩展中心
+          </Link>
+          ；需要快速查阅高频语法时，可打开{" "}
           <Link href="/docs/cheatsheet" className="text-brand underline">
             一页速查表
           </Link>
@@ -156,6 +144,26 @@ export default function ApiOverviewPage() {
           );
         })}
       </div>
+
+      <Link
+        href="/docs/plugins"
+        className="mt-6 group p-5 rounded-2xl bg-surface hover:bg-elevated transition-all flex items-center justify-between gap-4"
+      >
+        <div className="flex items-start gap-3.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-primaryContainer text-onPrimaryContainer flex items-center justify-center shrink-0">
+            <Puzzle className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-ink-primary group-hover:text-brand transition-colors">
+              寻找 Emu、Kernel (KPM) 或原生插件 C ABI v1 文档？
+            </div>
+            <p className="mt-1 text-xs text-ink-secondary leading-relaxed">
+              这些可选扩展与独立仓库模块已统一归档至「插件与扩展中心」，包含安装指南、API 手册与教学靶场。
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="w-4 h-4 text-ink-muted group-hover:text-brand group-hover:translate-x-0.5 transition-all shrink-0" />
+      </Link>
 
       <DocPager prev={prev} next={next} />
     </div>

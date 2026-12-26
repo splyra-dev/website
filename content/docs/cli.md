@@ -164,7 +164,7 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 - `kpm eval` 与 `kpm run` 均支持 `-f <file>` / `--reset`（软重置 Sandbox 状态但保留当前 Proxy 会话）与 `--timeout <sec>`；`kpm run` 默认自动拉起目标应用，传入 `--no-launch` 则仅附着已运行进程。
 - `plugin install` 的 `--version <tag>` 可指定官方 Release tag（默认 `latest`），`--repo <owner/repo>` 可覆盖默认插件仓库。
-- 相关 Lua API 请参阅 [原生插件、Host Sandbox 与 Syscall](/docs/api/syscall-plugins) 与 [Kernel 内核桥接 (KPM) §12.5](/docs/api/kernel)。
+- 相关扩展文档请参阅 [原生插件 C ABI v1 与 Host Sandbox](/docs/plugins/abi-sandbox)、[Emu ARM64 离线模拟插件](/docs/plugins/emu) 与 [Kernel 内核桥接 (splyra-kpm)](/docs/plugins/kpm)。
 
 ---
 
