@@ -1,6 +1,6 @@
 ---
 title: "Kernel 内核桥接模块 (KPM)"
-description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖) 与无注入 Pure-KPM 代理模式。"
+description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖)、do_exit 退出监控（watchExit / lastExits）与无注入 Pure-KPM 代理模式。"
 badge: "API · Kernel"
 ---
 ## 12. Kernel 模块 (`require("Kernel")`)
@@ -119,6 +119,8 @@ end
 | `Kernel.nop(addr, [count=1], [opts])` / `Kernel.retBool(addr, [val=true], [opts])` / `Kernel.retInt(addr, val, [opts])` | 常用 ARM64 无痕 COW 补丁快捷构造器：`nop`（`1..16` 条）、`retBool`、`retInt`（32 位整数），均不触发 `mprotect` 且兼容 `Ui.HookSwitch` 与 `Splyra.reset()` 自动还原（`v0.7.0+`） | `patch \| nil, err` |
 | `Kernel.scanMem(pattern, [opts])` / `Kernel.scanMem(moduleName, pattern, [opts])` | 基于内核 `FOLL_FORCE` 页表读取的 IDA 通配符扫描器（支持 `??`/`?`，最长 128 字节）；`opts = { module, start, endAddr, size, perms, pid, limit = 64 }`（`limit` 上限 1024）。未指定 `perms` 时连同 `---p` 保护段一并扫描且跳过未映射空洞不崩溃（`v0.7.0+`） | `Ptr[] \| nil, err` |
 | `Kernel.watchHw(addr, [opts], [cb])` | 安装 ARM64 硬件断点/观察点并自动完成单步重装；`opts = { mode = "x"\|"w"\|"r"\|"rw", size = 1\|2\|4\|8, tid = 0, allThreads = false, once = false, setRegs = { x0 = ..., pc = "lr" }, setReg, onHit }` | `handle \| nil, err` |
+| `Kernel.watchExit([opts], [cb])` | 注册 KPM `do_exit` 进程/线程退出监控（需 `splyra_bridge.kpm v0.10.0+`，推荐在 Pure-KPM 宿主代理模式下监听目标崩溃）；`opts = { threads = false, persistUid = true }`；回调收到 `kind = "exit"` 事件（含 `signal`、`signalName`、`status`、`exitCode`、`isGroupLeader`、`coredump`、`isCrash`、`tgid`、`tid`） | `handle \| nil, err` |
+| `Kernel.lastExits([limit=32])` | 查询当前 UID 最近捕获的 `do_exit` 退出历史（`1..32` 条，最新在前，需 `splyra_bridge.kpm v0.10.0+`）；只要目标 UID 存在活跃会话或退出监控，组长退出时会自动记录 | `ExitRecord[] \| nil, err` |
 
 - **约束与自动多槽位**：
   - 地址 `addr` 必须按 `size` 对齐（`addr % size == 0`），且 `mode = "x"`（执行断点）固定要求 `size = 4`；分配调试寄存器槽位前 KPM 会通过 `access_process_vm` 探针校验目标地址在当前进程已映射可读（如传入 `0x1000` 等未映射地址直接返回 `nil, "FAULT"`）。受硬件调试寄存器限制，每个线程可用执行断点与观察点各约 4 个。

@@ -148,7 +148,7 @@ writeDoc(
   path.join(OUT_API_DIR, "log-sys.md"),
   {
     title: "Log 与 Sys 系统模块",
-    description: "3600B 自动分片 Logcat、16MB 会话持久化日志、Hook 高频异常折叠，以及架构探测、主线程调度、后台异步与回溯 API。",
+    description: "3600B 自动分片 Logcat、早启动 16MB 会话持久化日志、L1 Java 异常 / L2 ApplicationExitInfo 退出回溯 / L3 按需 Native 崩溃捕获（Log.enableCrashCapture）、Hook 高频异常折叠，以及架构探测、主线程调度、后台异步与回溯 API。",
     badge: "API · Log / Sys",
   },
   [sec5, "", "---", "", sec6].join("\n")
@@ -178,7 +178,7 @@ writeDoc(
   path.join(OUT_API_DIR, "kernel.md"),
   {
     title: "Kernel 内核桥接模块 (KPM)",
-    description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖) 与无注入 Pure-KPM 代理模式。",
+    description: "基于 APatch splyra_bridge.kpm 的内核级反检测与系统调用引擎：hidePath / redirectPath / hideMaps / hideFd / spoofUname、traceSyscall / hookSyscall (setArgs) / traceNet / redirectConnect、无痕 COW 补丁、ARM64 硬件断点 watchHw (allThreads 全线程覆盖)、do_exit 退出监控（watchExit / lastExits）与无注入 Pure-KPM 代理模式。",
     badge: "API · Kernel",
   },
   sec12

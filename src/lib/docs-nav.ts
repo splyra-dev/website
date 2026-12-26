@@ -58,7 +58,7 @@ export const DOCS_NAV: DocNavGroup[] = [
         title: "splyra CLI 参考",
         href: "/docs/cli",
         badge: "CLI",
-        description: "21 个子命令、watch 热重载、Host Sandbox、插件管理与 Pure-KPM 代理",
+        description: "21 个子命令、watch 热重载、projects 双向同步、Host Sandbox、插件管理与 Pure-KPM 代理",
       },
       {
         title: "一页速查表 (Cheatsheet)",
@@ -116,7 +116,7 @@ export const DOCS_NAV: DocNavGroup[] = [
         title: "Log 与 Sys 系统模块",
         href: "/docs/api/log-sys",
         badge: "§5 / §6",
-        description: "防递归日志持久化、Hexdump、ABI/进程探测与主线程调度",
+        description: "防递归持久化日志、L1/L2/L3 崩溃与退出捕获、Hexdump、ABI 探测与主线程调度",
       },
       {
         title: "Json / Crypto / Fs / Bundle",
@@ -134,7 +134,7 @@ export const DOCS_NAV: DocNavGroup[] = [
         title: "Kernel 内核桥接 (KPM)",
         href: "/docs/api/kernel",
         badge: "§12",
-        description: "Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪拦截与 traceNet、COW 补丁与 allThreads 硬件断点",
+        description: "Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪与 traceNet、COW 补丁、watchHw 与 watchExit",
       },
     ],
   },

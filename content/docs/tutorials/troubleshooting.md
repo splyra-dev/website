@@ -41,9 +41,18 @@ Android 12+（尤其是 MIUI / HyperOS / ColorOS 等深度定制 ROM）在应用
 
 ```bash
 ./splyra logs show -p <pkg> -n 100
+# 按关键字筛选退出回溯日志
+./splyra logs show -p <pkg> -n 100 -g SplyraExit
 # 或拉取全部会话日志到本地
 ./splyra logs pull -p <pkg> --all
 ```
+
+### 崩溃定位与进程退出回溯（L1 / L2 / L3 & KPM）
+
+- **L1（默认开启，低侵入）**：通过 Xposed Hook `Thread.dispatchUncaughtException` 只读记录未捕获 Java 异常栈与 `Caused by` 链到会话 `.log`，随后原样放行给 App 与系统崩溃流程。
+- **L2（默认开启，零风险）**：Android 11+ 下次启动时自动通过 `ApplicationExitInfo` 回溯上次 `CRASH` / `CRASH_NATIVE` / `SIGKILL` / `LOW_MEMORY` 等退出原因，以 `[W/SplyraExit]` 或 `[I/SplyraExit]` 写入新会话日志（可用 `./splyra logs show -p <pkg> -g SplyraExit` 快速检索）。
+- **L3（默认关闭，按需开启）**：遇到 Native 闪退时，可在脚本中显式调用 `Log.enableCrashCapture()`，通过独立 `sigaltstack` 无锁直写信号、`fault_addr`、寄存器与模块偏移到 `.log`（强反作弊目标可保持关闭以维持零 `sigaction` 暴露面）。
+- **KPM 内核退出监控**：使用 Pure-KPM 代理模式时，可通过 `Kernel.watchExit()` / `Kernel.lastExits()` 无注入捕获目标进程的崩溃或强杀信号。
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "splyra CLI 命令行参考"
-description: "全面覆盖 splyra 21 个子命令、watch 自动热重载、Host Sandbox、原生插件管理、无注入 Pure-KPM 代理、Windows 支持与 2 亿指令看门狗。"
+description: "全面覆盖 splyra 21 个子命令、projects 双向同步、scripts 多项目槽位、Host Sandbox、原生插件管理、无注入 Pure-KPM 代理、Windows 支持与 2 亿指令看门狗。"
 badge: "CLI Reference"
 ---
 
@@ -23,12 +23,12 @@ badge: "CLI Reference"
 | `./splyra reload [pkg]` / `-r` | 触发 LibXposed API 102 **模块热重载**（不杀 App）。**仅在更新了 Splyra 模块 APK 后用于让新模块代码生效，不会重跑 Lua 脚本**；热跑新 Lua 请用 `watch` 或 `eval -f` |
 | `./splyra scope list` / `scope add <pkg>` | 查看或申请将包名加入 LSPosed 模块作用域 |
 | `./splyra push` | 推送本地脚本或 `.sly` 项目到手机端（默认优先 `RemoteFile`），不自动重启目标 |
-| `./splyra scripts [list\|pause\|resume\|rm\|clear]` | 统一管理 `RemoteFile` 与 `Android/media` 持久化脚本（支持 `--media`、`--all`、`--json` 及软暂停/恢复） |
+| `./splyra scripts [list\|pause\|resume\|rm\|clear]` | 统一管理 `RemoteFile` 与 `Android/media` 持久化脚本及 App 已部署多项目（支持 `--slot <s>`、`--media`、`--all`、`--json` 及软暂停/恢复） |
+| `./splyra projects (project) <list\|info\|files\|read\|write\|rm-file\|pull\|push\|create\|deploy\|rm>` | 双向管理 App 内自建项目与多文件代码（支持 `pull`/`push` 目录同步、`create` 模板含 `sandbox`、`deploy --launch` 与 `--json`） |
 | `./splyra log [-c] [-t Splyra,MyTag]` | 清空缓冲区并实时监听指定 Tag 的 Logcat 输出 |
-| `./splyra logs list/show/pull/clean -p <pkg>` | 会话持久化日志管理：列出 / 查看末尾原文 / 拉取全部 / 按保留份数清理 |
+| `./splyra logs list/show/pull/clean -p <pkg>` | 会话持久化日志管理：列出 / 查看末尾原文（支持 `-g` 过滤）/ 拉取全部 / 按保留份数清理 |
 | `./splyra doctor [-p <pkg>]` | 环境自检：宿主机 `adb`/`luajit`、设备连接、`su`、模块安装、LSPosed 激活、作用域；带 `-p` 时额外校验目标 ABI、IPC 套接字与已部署脚本 |
-| `./splyra update [--check] [--apply] [--stub] [--app] [--json]` | 检查 GitHub Releases 各通道最新版本；`--apply` 原地更新 CLI、`--stub` 下载最新 Stub 壳、`--app` 通过 ADB 更新手机端 App |
-| `./splyra check-update` | `update` 的别名，仅做版本检查 |
+| `./splyra update (check-update) [--check] [--apply] [--stub] [--app] [--json]` | 检查 GitHub Releases 各通道最新版本（`check-update` 为别名）；`--apply` 原地更新 CLI、`--stub` 下载最新 Stub 壳、`--app` 通过 ADB 更新手机端 App |
 | `./splyra uninstall [--dry-run] [--cache-only] [--keep-keystore] [-y] [--json]` | 清理 `~/.splyra/` 缓存与本机独立 CLI；默认保留签名文件，在 Git 仓库内默认不删除源码 |
 | `./splyra eval -p <pkg> "<expr>"` | 向运行中目标进程注入 Lua 表达式求值（支持 `-f <file.lua>`、`--timeout 30`、`--json`） |
 | `./splyra sandbox <eval\|status\|reset>` | 在 Splyra 宿主进程 **Host Sandbox** 本地实验室中执行 Lua 代码/文件、查询插件状态或软重置（无需 LSPosed 或目标应用进程） |
@@ -109,7 +109,7 @@ badge: "CLI Reference"
 | **Tier 2** | `Android/media` | Tier 1 不可用时自动回退，或显式 `--media` | `/sdcard/Android/media/<pkg>/.splyra/`（自动写入 `.nomedia`）。依赖 `adb shell` 对目标目录有写权限且目标进程可读 |
 | **Tier 3** | `/data/local/tmp` | Tier 1/2 失败，或显式 `--tmp` / `--dest` | `/data/local/tmp/splyra_<pkg>.lua` 等兜底路径 |
 
-> **持久化软暂停 (`scripts pause / resume`)**：`push` / `-P` 推入 `RemoteFile` 或 `Android/media` 的脚本会在目标冷启动时自动加载。使用 `./splyra scripts pause -p <pkg>` 可暂停自动注入同时保留缓存文件（与手机 App「项目 → 已部署」页面开关实时同步），需要恢复时运行 `./splyra scripts resume -p <pkg>` 或重新推送即可。
+> **持久化软暂停 (`scripts pause / resume`)**：`push` / `-P` 推入 `RemoteFile` 或 `Android/media` 的脚本以及 App 内已部署的多项目会在目标冷启动时自动加载。使用 `./splyra scripts pause -p <pkg> [--slot <s>]` 可按包名或精确到单个项目槽位暂停自动注入同时保留缓存文件（与手机 App「项目 → 已部署」页面开关实时同步），需要恢复时运行 `./splyra scripts resume -p <pkg> [--slot <s>]` 或重新推送即可。
 
 ---
 
@@ -168,9 +168,39 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 ---
 
+## App 内自建项目双向管理 (`projects`)
+
+`splyra projects`（别名 `project`）用于直接查看、读写、双向同步与部署手机 App 内自建的多文件项目（全部操作均支持 `--json`）：
+
+```bash
+# 查看项目与文件清单
+./splyra projects list
+./splyra projects info <id>
+./splyra projects files <id>
+
+# 单文件读写与删除（write 支持本地文件、`-` 标准输入或 --code 内联文本）
+./splyra projects read <id> src/main.lua [-o ./main.lua]
+./splyra projects write <id> src/main.lua ./main.lua
+./splyra projects write <id> src/main.lua --code 'print("hi")'
+./splyra projects rm-file <id> src/old.lua
+
+# 整项目双向同步（pull 导出到本地 / push 同步或导入回 App）
+./splyra projects pull <id> [dir] [--force]
+./splyra projects push <dir> [-p <pkg>] [--id <id>] [--name <name>] [--mode inject|sandbox]
+
+# 创建、部署与删除
+./splyra projects create <name> [-p <pkg>] [--template basic|ui|dex|il2cpp|sandbox] [--desc <desc>]
+./splyra projects deploy <id> [--launch]
+./splyra projects rm <id> [--keep-deployments]
+```
+
+- `deploy` 既可部署注入目标包（加 `--launch` 重启并拉起目标应用），也可直接运行 `sandbox` 本地实验室项目；`rm` 默认同步清理关联部署槽位，传入 `--keep-deployments` 可保留。
+
+---
+
 ## `--json` 结构化输出（面向 CI 与 AI Agent）
 
-`eval --json`、`sandbox --json`、`plugin --json`、`kpm --json`、`info --json`、`doctor --json`、`logs list|show|pull|clean --json`、`scripts --json`、`update --json`、`uninstall --json` 统一向 **stdout 输出严格单行合法 JSON**，诊断与进度信息自动分流至 **stderr**，退出码严格遵循 `0` / `1`：
+`eval --json`、`sandbox --json`、`plugin --json`、`kpm --json`、`projects --json`、`info --json`、`doctor --json`、`logs list|show|pull|clean --json`、`scripts --json`、`update --json`、`uninstall --json` 统一向 **stdout 输出严格单行合法 JSON**，诊断与进度信息自动分流至 **stderr**，退出码严格遵循 `0` / `1`：
 
 ```bash
 ./splyra doctor --json | jq '.summary'
@@ -183,13 +213,16 @@ eval aborted: exceeded 200M Lua VM instructions (possible infinite loop)
 
 ## 会话持久化日志管理 (`splyra logs`)
 
-Splyra 在目标进程获取到 `Application` 后，会通过直接 Linux 系统调用（免疫 `libc` Hook 递归）实时将完整日志写入会话 `.log` 文件（优先 `/sdcard/Android/media/<pkg>/splyra_logs/`，不可写时回退 `/sdcard/Android/data/<pkg>/files/splyra_logs/`，单目录最多保留 30 份、单文件上限 16 MB）。
+Splyra 会在引擎启动前（`onModuleLoaded` 提前同步建档，若不可写则在 `onPackageLoaded` / `onPackageReady` / `Application.onCreate` 自动重试）通过直接 Linux 系统调用（免疫 `libc` Hook 递归）实时将完整日志写入会话 `.log` 文件（优先 `/sdcard/Android/media/<pkg>/splyra_logs/`，不可写时回退 `dataDir/files/splyra_logs/`，单目录最多保留 30 份、单文件上限 16 MB）。
 
-Logcat 单条支持最大 **3600 B**（超出时自动按换行边界分片连续输出，最多 64 片），如需拉取完整历史会话日志，使用以下命令：
+默认内置 **L1 未捕获 Java 异常记录**（Hook `Thread.dispatchUncaughtException` 只读落盘后原样放行）与 **L2 进程退出原因回溯**（Android 11+ 下次启动自动通过 `ApplicationExitInfo` 将上次 `CRASH` / `CRASH_NATIVE` / `SIGKILL` / `LOW_MEMORY` 等写入 `[W/SplyraExit]` / `[I/SplyraExit]`）；遇到 Native 闪退时可按需调用 **L3 `Log.enableCrashCapture()`**（默认关闭以维持零 `sigaction` 暴露面）。
+
+Logcat 单条支持最大 **3600 B**（超出时自动按换行边界分片连续输出，最多 64 片），如需拉取或检索完整历史会话日志，使用以下命令：
 
 ```bash
 ./splyra logs list -p com.demo.app
 ./splyra logs show -p com.demo.app -n 100
+./splyra logs show -p com.demo.app -n 100 -g SplyraExit
 ./splyra logs pull -p com.demo.app --all
 ./splyra logs clean -p com.demo.app --keep 3
 ```

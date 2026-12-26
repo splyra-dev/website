@@ -18,8 +18,8 @@
 - **交互式核心工作台**：首页内置四合一交互实验室，涵盖 **热注入演练**（`watch` 保存热重载 / `eval --json` / `Kernel` KPM / 2 亿指令看门狗）、**零权限 `Ui.Overlay` & `Ui.Page` 双端同步预览**、**免 Gradle 独立 APK 构建配置器**及 **Native / Kernel / Java / Il2Cpp / DexKit 核心引擎切换展示**。
 - **完整中文文档中心 (`/docs`)**：
   - 1 篇快速上手 + 4 篇进阶教程（多文件与 Bundle、UI 与设置页、独立 APK 打包、常见问题与排错）
-  - `splyra` 21 个子命令 CLI 参考（含 `watch`、`sandbox`、`plugin`、`kpm` 无注入代理、Windows 支持、`update` / `uninstall` / `scripts pause`）与一页速查表
-  - 完整拆分自 `api.md` 的 10 大模块 API 参考手册（覆盖 `Splyra.reset()`/`runtimeMode()`/`plugins()`、`Native.spoofProps`/`watchWrite`/`hookJni`/`disasm`/`dumpModule` 与 Flutter/Dart AOT 全寄存器保全、`Java.inspect`/`choose`/`dumpViewTree`/`toBytes`、`Dex.findClasses`/`findMethods`/`findFields`/`hookDynamicLoad`、`Ui.startInspector`、`Protobuf` / `Crypto.gunzip`、`Syscall` 免 Root `seccomp-bpf` / 原生插件 C ABI v1 / `Host Sandbox` 与 `Kernel` Pure-KPM 无注入代理 / `traceNet` / `allThreads` 硬件断点）
+  - `splyra` 21 个子命令 CLI 参考（含 `watch`、`projects` 双向管理、`scripts --slot` 多项目槽位、`sandbox`、`plugin`、`kpm` 无注入代理、Windows 支持、`update` / `uninstall`）与一页速查表
+  - 完整拆分自 `api.md` 的 10 大模块 API 参考手册（覆盖 `Splyra.reset()`/`runtimeMode()`/`plugins()`、`Native.spoofProps`/`watchWrite`/`hookJni`/`disasm`/`dumpModule` 与 Flutter/Dart AOT 全寄存器保全、`Java.inspect`/`choose`/`dumpViewTree`/`toBytes`、`Dex.findClasses`/`findMethods`/`findFields`/`hookDynamicLoad`、`Ui.startInspector`、`Log.enableCrashCapture`（L1/L2/L3 崩溃与退出捕获）、`Protobuf` / `Crypto.gunzip`、`Syscall` 免 Root `seccomp-bpf` / 原生插件 C ABI v1 / `Host Sandbox` 与 `Kernel` Pure-KPM 无注入代理 / `traceNet` / `watchHw` `allThreads` / `watchExit` & `lastExits`）
 
 ---
 

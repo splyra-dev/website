@@ -32,9 +32,14 @@
 ./splyra logs show -p <pkg> -n 100              # 会话日志末尾 100 行（完整原文）
 ./splyra logs pull -p <pkg> --all               # 拉取全部会话日志
 ./splyra logs clean -p <pkg> --keep 3           # 仅保留最近 3 份
-./splyra scripts                                # 查看 RemoteFile + Android/media 持久化脚本
-./splyra scripts pause -p <pkg> / resume -p <pkg> # 软暂停/恢复自动注入
-./splyra scripts rm -p <pkg> / clear --all      # 清理指定包或全部持久化脚本
+./splyra scripts                                # 查看持久化脚本 + App 已部署多项目（含 slot）
+./splyra scripts pause -p <pkg> [--slot <s>]    # 软暂停自动注入（可精确到单个项目槽位）
+./splyra scripts resume -p <pkg> [--slot <s>]   # 恢复自动注入
+./splyra scripts rm -p <pkg> [--slot <s>]       # 清理指定包/槽位（或 clear --all 全部清理）
+./splyra projects list / info <id> / files <id> # 查看 App 内自建项目与文件清单
+./splyra projects read <id> src/main.lua        # 读取 App 项目文件（write 支持本地文件或 --code）
+./splyra projects pull <id> [dir] / push <dir>  # 双向同步 App 项目与本地目录
+./splyra projects create <name> [-p <pkg>] / deploy <id> [--launch] / rm <id>
 ./splyra log -t Splyra,MyTag                    # 跟踪多 tag
 ```
 
@@ -407,6 +412,8 @@ Log.setTag("T")                 -- 仅改正文前缀风格的 tag（实际输�
 Log.hex(ptr, 64) / Log.hexdump(...)
 Log.hexString(ptr, 16)
 Log.getFile() / Log.setFile(false)
+Log.enableCrashCapture({ trap = false, maxFrames = 8 }) -- 按需开启 L3 Native 致命信号捕获（默认关闭）
+Log.disableCrashCapture() / Log.isCrashCaptureEnabled()
 Log.dump(val)
 
 local Sys = require("Sys")
@@ -517,6 +524,8 @@ Kernel.patchHex(addr, "1F 20 03 D5")             -- 无痕 COW 十六进制补�
 Kernel.scanMem("libfoo.so", "FD 7B ?? A9", { limit = 64 }) -- FOLL_FORCE 扫描（未指定 perms 时含 ---p 段）
 Kernel.watchHw(addr, { mode="x"|"w"|"r"|"rw", size=4, allThreads=true, once=true, setRegs={x0=1,pc="lr"} }, cb)
 -- allThreads 会枚举 /proc/self/task 存量 TID；枚举失败/空结果返回 nil, err 并回滚
+Kernel.watchExit({ threads=false, persistUid=true }, function(ev) print(ev.tgid, ev.signalName, ev.status) end) -- KPM v0.10.0+
+Kernel.lastExits(16)                             -- 最近退出历史（最新在前，KPM v0.10.0+）
 Kernel.listRules() / Kernel.clear([{ allUid = true }])
 
 -- 无注入 Pure-KPM 代理自省 (v0.9.0+, 宿主 Sandbox 内跨 UID 控制目标进程)

@@ -63,8 +63,8 @@ const API_MODULES = [
     badge: "§5 & §6",
     href: "/docs/api/log-sys",
     icon: ScrollText,
-    summary: "3600B 自动分片 Logcat、16MB 会话持久化日志、异常折叠节流，以及架构/ABI 探测、主线程调度与 FP 调用栈回溯。",
-    highlights: ["Log.hex", "Sys.onMain", "Sys.timeUs"],
+    summary: "早启动 16MB 会话持久化日志、3600B 自动分片 Logcat、L1/L2/L3 崩溃与退出捕获（Log.enableCrashCapture），以及架构探测、主线程调度与回溯。",
+    highlights: ["Log.enableCrashCapture", "Log.hex", "Sys.onMain"],
   },
   {
     title: "Json / Crypto / Protobuf / Bundle",
@@ -87,7 +87,7 @@ const API_MODULES = [
     badge: "§12",
     href: "/docs/api/kernel",
     icon: Shield,
-    summary: "APatch splyra_bridge.kpm 内核级引擎：Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、无痕 COW 补丁与 watchHw allThreads。",
+    summary: "APatch splyra_bridge.kpm 内核级引擎：Pure-KPM 无注入代理、路径/Maps/FD 伪装、Syscall 追踪/setArgs/traceNet、COW 补丁、watchHw allThreads 与 watchExit / lastExits 进程退出监控。",
     highlights: ["Pure-KPM 代理", "Kernel.traceNet", "watchHw allThreads"],
   },
 ];
